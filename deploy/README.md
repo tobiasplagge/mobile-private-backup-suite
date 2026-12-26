@@ -1,5 +1,5 @@
 # Betrieb auf dem NAS
-**Stand: noch nicht gebaut und nicht auf einem NAS getestet.** Nur mit Testdaten verwenden.
+**Stand:** Image und Compose laufen im CI-Test auf GitHub (amd64); arm64 und ein echtes NAS sind ungetestet. Nur mit Testdaten verwenden.
 
 1. Auf dem NAS unter `IBS_ROOT` die Ordner `archive state import tls` anlegen, dazu `IBS_SECRETS_DIR` auf einem anderen Volume oder Medium, Eigentümer = `IBS_UID:IBS_GID`, Rechte 700.
 2. `deploy/example.env` nach `deploy/.env` kopieren und anpassen.

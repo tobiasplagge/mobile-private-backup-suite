@@ -13,6 +13,9 @@ Erste Ausbaustufe laut ADR-0004: lokal unter Windows getestet (pytest, Ruff, myp
 ## Ergänzung 26.12.2026
 Umbenannt in Mobile Private Backup Suite. Google Drive nur lesend umgesetzt (ADR-0005, IBS-028), getestet ausschließlich gegen ein simuliertes Google. Egress-Prozess im Container ungetestet.
 
+## GitHub (26.12.2026)
+Privates Repository `tobiasplagge/mobile-private-backup-suite`, CI grün (Lauf 51937441696): Tests, Lint, Typprüfung, Web-Build, Container-Smoke- und Egress-Test. Image und Compose laufen im CI-Test auf GitHub (amd64); arm64 und ein echtes NAS sind ungetestet. Docker Hub noch nicht eingerichtet. Kein Branch-Schutz, keine Code-Scans.
+
 ## Offene Entscheidungen
 - Suite-Lizenz MIT vorgeschlagen; bestätigen und Third-Party-Notices pflegen.
 - Zielhardware/NAS, Speicher und Offsite-Ziel, Verschlüsselung/Key-Recovery.

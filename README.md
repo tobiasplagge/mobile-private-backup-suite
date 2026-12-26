@@ -1,5 +1,5 @@
 # Mobile Private Backup Suite
-**Status: erste Ausbaustufe, nur für Testdaten.** Verschlüsselte Sicherung von [Google Drive](docs/GOOGLE-DRIVE.md) (nur gegen Simulation getestet) und Import-Ordnern mit HTTPS-GUI. Noch keine Verbindung zu iCloud; Container und NAS-Betrieb ungetestet ([ADR-0004](docs/adr/0004-erste-ausbaustufe.md)).
+**Status: erste Ausbaustufe, nur für Testdaten.** Verschlüsselte Sicherung von [Google Drive](docs/GOOGLE-DRIVE.md) (nur gegen Simulation getestet) und Import-Ordnern mit HTTPS-GUI. Noch keine Verbindung zu iCloud; Container im CI auf amd64 getestet, arm64 und NAS ungetestet ([ADR-0004](docs/adr/0004-erste-ausbaustufe.md)).
 
 Self-hosted, read-only Backup von Google Drive und aller erreichbaren iCloud-Daten außer Passwörtern (Umfang: ADR-0002, Wege teils noch unbelegt) mit Originaldateien, erreichbaren Metadaten, historischen Versionen, Multi-Account, lokaler Weboberfläche und Recovery ohne Apple-Verbindung. Nicht mit Apple oder Google verbunden oder von ihnen unterstützt.
 
