@@ -41,6 +41,9 @@ Lokal starten (zwei Terminals, aus dem Projektordner), dann https://localhost:84
 
 Daten liegen unter `data/` (Testdaten nach `data/import/<name>/`), der Einrichtungscode in `data/secrets/setup-code.txt`.
 UI-Test gegen eine frische Instanz (statt `ibs_core.service`: `python tests/e2e_core_fake.py data`) mit `data/import/Testexport` (genau drei Bilder unter `Fotos/`, darunter `abend.heic`): `python tests/e2e_ui.py data <screenshot-ordner>`.
+
+**Synology DSM 7** – [Schritt-für-Schritt-Anleitung](deploy/synology/README.md) · [Docker-Compose-Vorlage](deploy/synology/docker-compose.yml)
+
 NAS/Docker: [deploy/README.md](deploy/README.md).
 
 ## Sicherheit

@@ -1,6 +1,8 @@
 # Betrieb auf dem NAS
 **Stand:** Image und Compose laufen im CI-Test auf GitHub (amd64); arm64 und ein echtes NAS sind ungetestet. Nur mit Testdaten verwenden.
 
+**Synology Container Manager** – [Einrichtung mit Speicherplan und Berechtigungen](synology/README.md) · [Einzelne Compose-Datei ohne lokalen Build](synology/docker-compose.yml)
+
 1. Auf dem NAS unter `IBS_ROOT` die Ordner `archive state import tls` anlegen, dazu `IBS_SECRETS_DIR` auf einem anderen Volume oder Medium, Eigentümer = `IBS_UID:IBS_GID`, Rechte 700.
 2. `deploy/example.env` nach `deploy/.env` kopieren und anpassen.
 3. `docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build`

@@ -5,6 +5,8 @@ Self-hosted, nur lesende, verschlüsselte Sicherung von Google Drive und Import-
 **Noch keine Verbindung zu iCloud.** Google Drive ist nur gegen eine Simulation getestet. Geprüft auf amd64;
 arm64 und echte NAS-Geräte sind ungetestet. Nicht mit Apple oder Google verbunden. Lizenz: MIT.
 
+Für Synology DSM 7 gibt es eine [Anleitung mit fertiger Compose-Datei](https://github.com/tobiasplagge/mobile-private-backup-suite/tree/main/deploy/synology).
+
 ## Start
 1. Ordner anlegen (Eigentümer = `user` unten, Rechte 700): `data/archive`, `data/state`, `data/import`, `data/tls`
    und auf einem **anderen** Datenträger ein Ordner für den Master-Key.
