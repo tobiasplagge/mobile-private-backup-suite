@@ -19,10 +19,10 @@ def main() -> None:
 
         resource.setrlimit(resource.RLIMIT_AS, (1536 * 1024**2, 1536 * 1024**2))
         resource.setrlimit(resource.RLIMIT_CPU, (50, 50))
-    import pillow_heif
+    import pi_heif
     from PIL import Image, ImageOps
 
-    pillow_heif.register_heif_opener()
+    pi_heif.register_heif_opener()
     Image.MAX_IMAGE_PIXELS = 100_000_000
     edge = int(sys.argv[1])
     with Image.open(io.BytesIO(sys.stdin.buffer.read())) as image:

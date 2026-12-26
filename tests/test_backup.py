@@ -225,12 +225,9 @@ def test_zip_and_range(api: Api) -> None:
 
 
 def test_heic_preview() -> None:
-    import pillow_heif
     from ibs_core import preview
-    from PIL import Image
 
-    out = io.BytesIO()
-    pillow_heif.from_pillow(Image.new("RGB", (64, 48), (10, 120, 200))).save(out)
-    result = preview.render(out.getvalue(), 32)
+    sample = (Path(__file__).parent / "fixtures" / "blue.heic").read_bytes()  # synthetic 64x48 picture
+    result = preview.render(sample, 32)
     assert result is not None and result.startswith(b"\xff\xd8")
     assert preview.render(b"not an image", 32) is None
