@@ -1,19 +1,20 @@
 let csrf = "";
 
-export type Session = { user: string; role: string; csrf: string; recovery_confirmed?: boolean; recovery_key?: string };
+export type Session = { remaining: number; user: string; role: string; csrf: string; recovery_confirmed?: boolean; recovery_key?: string };
 export type Run = {
   result: string; finished: string; files?: number; checked?: number; snapshot?: string;
   errors?: number | { path: string; error: string }[]; error?: string;
 };
 export type Account = {
   id: string; name: string; type: string; auth: string | null; source: string; running: string | null; queued: string[];
+  progress: { files:number; bytes:number };
   last_success: string | null; last_run: Run | null; last_verify: Run | null;
 };
 export type Snapshot = {
   id: string; finished: string; status: string; files: number; size: number;
   errors: { path: string; error: string }[]; skipped: string[];
 };
-export type Item = { path: string; size: number; mtime: number; media: "image" | "video" | "file" };
+export type Item = { captions?:string | null; path: string; size: number; mtime: number; media: "image" | "video" | "file" };
 export type Listing = { folders: string[]; files: Item[]; total: number };
 
 export async function call<T>(url: string, body?: unknown): Promise<T> {

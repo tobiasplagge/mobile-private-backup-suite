@@ -1,4 +1,7 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import mark from "../mark.svg";
+import { bytes, events, Notifications, Skeleton, Storage, Timeout } from "./Panels";
+import { Icon } from "./Icon";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Account, call, Session } from "./api";
 import { Archive } from "./Archive";
 import { GoogleConnect } from "./Google";
@@ -30,10 +33,10 @@ export function App() {
 
   if (setUp === null) return <p className="center">Lädt …</p>;
   if (!session) return <Login setUp={setUp} done={(s) => { setSetUp(true); setSession(s); }} />;
-  if (session.role === "admin" && !session.recovery_confirmed) {
-    return <Recovery session={session} done={() => setSession({ ...session, recovery_confirmed: true })} />;
-  }
-  return <Main session={session} logout={() => call("/api/logout", {}).then(() => setSession(null))} />;
+  return <>
+    <Timeout seconds={session.remaining} expire={() => setSession(null)}/>
+    {session.role === "admin" && !session.recovery_confirmed ? <Recovery session={session} done={() => setSession({ ...session, recovery_confirmed: true, recovery_key: undefined })} /> : <Main session={session} logout={() => call("/api/logout", {}).then(() => setSession(null))} />}
+  </>;
 }
 
 function Login({ setUp, done }: { setUp: boolean; done: (s: Session) => void }) {
@@ -48,7 +51,7 @@ function Login({ setUp, done }: { setUp: boolean; done: (s: Session) => void }) 
   };
   return (
     <form className="card center" onSubmit={submit}>
-      <h1>Mobile Private Backup Suite</h1>
+      <img className="logo" src={mark} alt=""/><h1 tabIndex={-1}>Mobile Backup</h1>
       {!setUp && (
         <>
           <p>Ersteinrichtung. Der Einrichtungscode steht auf dem NAS in der Datei <code>setup-code.txt</code> im Secrets-Ordner.</p>
@@ -61,7 +64,7 @@ function Login({ setUp, done }: { setUp: boolean; done: (s: Session) => void }) 
         <input name="password" type="password" required minLength={setUp ? 1 : 12}
           autoComplete={setUp ? "current-password" : "new-password"} />
       </label>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <button>{setUp ? "Anmelden" : "Einrichten"}</button>
     </form>
   );
@@ -73,7 +76,7 @@ function Recovery({ session, done }: { session: Session; done: () => void }) {
   const [error, run] = useError();
   return (
     <div className="card center">
-      <h1>Recovery-Key sichern</h1>
+      <h1 tabIndex={-1}>Recovery-Key sichern</h1>
       <p><strong>Ohne diesen Schlüssel oder den Schlüssel auf dem NAS sind alle Sicherungen unlesbar.</strong> Er wird nur jetzt angezeigt. Bewahre ihn getrennt vom NAS auf.</p>
       {key ? <code className="key">{key}</code> : (
         <button onClick={() => run(async () => setKey((await call<{ recovery_key: string }>("/api/recovery/new", {})).recovery_key))}>
@@ -81,7 +84,7 @@ function Recovery({ session, done }: { session: Session; done: () => void }) {
         </button>
       )}
       <label>Zur Kontrolle die letzten 8 Zeichen eingeben<input value={value} onChange={(e) => setValue(e.target.value)} /></label>
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <button onClick={() => run(async () => { await call("/api/recovery/confirm", { value }); done(); })}>
         Schlüssel ist gesichert
       </button>
@@ -91,40 +94,120 @@ function Recovery({ session, done }: { session: Session; done: () => void }) {
 
 function Main({ session, logout }: { session: Session; logout: () => void }) {
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [open, setOpen] = useState<Account | null>(null);
+  const [view, setView] = useState<"home" | "sources" | "archive" | "notifications">("home");
+  const [compact, collapse] = useState(false);
+  const [paused, pause] = useState(false);
+  const [message, announce] = useState("");
+  const previous = useRef<Account[] | null>(null);
+  const sequence = useRef(0);
+  const [selected, select] = useState("");
+  const [dark, toggle] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const [ready, setReady] = useState(false);
+  const admin = session.role === "admin";
+  const active = accounts.find(a => a.id === selected) ?? accounts[0];
+  const complete = accounts.filter(a => a.last_run?.result === "COMPLETE").length;
+  const busy = accounts.filter(a => a.running || a.queued.length).length;
+  const issues = accounts.filter(a => a.auth === "REAUTH_REQUIRED" || a.last_verify?.result === "FAILED"
+    || ["PARTIAL", "FAILED"].includes(a.last_run?.result ?? "")).length;
   const [error, run] = useError();
-  const refresh = useCallback(() => run(async () => setAccounts(await call<Account[]>("/api/accounts"))), [run]);
+  const refresh = useCallback(() => run(async () => {
+    const seq = ++sequence.current;
+    const data = await call<Account[]>("/api/accounts");
+    if (seq !== sequence.current) return;
+    if (previous.current) {
+      const known = new Set(events(previous.current).map(e => e.id+e.label+e.run.finished));
+      const updates = events(data).filter(e => !known.has(e.id+e.label+e.run.finished));
+      if (updates.length) announce(updates.map(e => e.name+" · "+e.label+" "+statusText(e.run.result)+" "+when(e.run.finished)).join(". "));
+    }
+    previous.current = data;
+    setAccounts(data);
+    setReady(true);
+  }), [run]);
 
   useEffect(() => {
+    if (paused) return;
     refresh();
     const timer = setInterval(refresh, 4000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+    return () => {clearInterval(timer); sequence.current++;};
+  }, [refresh, paused]);
 
+  useEffect(() => {
+    document.querySelector<HTMLElement>("main h1")?.focus();
+  }, [view]);
+
+  const openArchive = (id:string) => {select(id); setView("archive");};
+  const revision = events(accounts).map(e => e.id+e.run.finished).join();
+  const done = () => { refresh(); setView("home"); };
+  const add = admin && <button className="primary" onClick={() => setView("sources")}><Icon name="plus"/>Quelle hinzufügen</button>;
   return (
-    <>
-      <header>
-        <button className="link" onClick={() => setOpen(null)}>Mobile Private Backup Suite</button>
-        <span>{session.user} · <button className="link" onClick={logout}>Abmelden</button></span>
-      </header>
-      <main>
-        <p className="note"><strong>Vorabversion 0.1.0:</strong> nur mit Testdaten verwenden.</p>
-        {error && <p className="error">{error}</p>}
-        {open ? <Archive account={open} /> : (
-          <>
-            <p className="note">
-              Diese Ausbaustufe sichert Google Drive und Import-Ordner (z. B. einen entpackten Apple-Datenexport).
-              Die direkte Verbindung zu iCloud ist <strong>noch nicht verfügbar</strong>.
-            </p>
-            <div className="grid">
-              {accounts.map((a) => <Card key={a.id} account={a} admin={session.role === "admin"} open={() => setOpen(a)} refresh={refresh} />)}
+    <div className={compact ? "shell compact" : "shell"} data-theme={dark ? "dark" : "light"}>
+      <a className="skip" href="#content">Zum Inhalt</a>
+      <aside>
+        <button aria-label="Mobile Backup" className="brand" onClick={() => setView("home")}>
+          <img className="logo" src={mark} alt=""/><span>Mobile Backup</span>
+        </button>
+        <button className="collapse" aria-expanded={!compact} aria-label={compact ? "Menü erweitern" : "Menü einklappen"} onClick={() => collapse(!compact)}>
+          <Icon name="menu"/><span>Menü einklappen</span>
+        </button>
+        <nav aria-label="Hauptnavigation">
+          <button title="Übersicht" aria-current={view === "home" ? "page" : undefined} onClick={() => setView("home")}><Icon name="grid"/><span>Übersicht</span></button>
+          <button title="Archiv" aria-current={view === "archive" ? "page" : undefined} onClick={() => setView("archive")}><Icon name="folder"/><span>Archiv</span></button>
+          {admin && <button title="Quellen" aria-current={view === "sources" ? "page" : undefined} onClick={() => setView("sources")}><Icon name="plus"/><span>Quellen</span></button>}
+          <button title="Mitteilungen" aria-current={view === "notifications" ? "page" : undefined} onClick={() => setView("notifications")}><Icon name="bell"/><span>Mitteilungen</span></button>
+        </nav>
+        <div className="foot"><Icon name="lock"/><span>Archiv verschlüsselt</span></div>
+      </aside>
+      <div className="workspace">
+        <header>
+          <span className="preview">Vorabversion · Nur Testdaten</span>
+          <button className="bare live" aria-pressed={paused} aria-label={paused ? "Anzeige fortsetzen" : "Anzeige pausieren"}
+            title={paused ? "Anzeige fortsetzen" : "Automatische Aktualisierung pausieren"} onClick={() => pause(!paused)}>
+            <Icon name={paused ? "play" : "pause"}/><span>{paused ? "Anzeige fortsetzen" : "Anzeige pausieren"}</span>
+          </button>
+          <button className="bare" aria-label={dark ? "Helles Design" : "Dunkles Design"} onClick={() => toggle(!dark)}><Icon name={dark ? "sun" : "moon"}/></button>
+          <strong className="user">{session.user}</strong>
+          <button className="bare" onClick={logout} aria-label="Abmelden"><Icon name="exit"/><span>Abmelden</span></button>
+        </header>
+        <main id="content" tabIndex={-1}>
+          <div className="sr" role="status">{message}</div>
+          {paused && <div className="row paused">Anzeige pausiert. Sicherungen laufen weiter.<button onClick={refresh}>Einmal aktualisieren</button></div>}
+          {view === "notifications" && <><h1 tabIndex={-1}>Aktivität</h1><Notifications accounts={accounts} open={openArchive}/></>}
+          {error && <p role="alert" className="error">{error}</p>}
+          {view === "home" && <>
+            <div className="heading"><h1 tabIndex={-1}>Übersicht</h1>{add}</div>
+            {!ready ? !error && <Skeleton/> : accounts.length ? <>
+              <div className="metrics">
+                <div><Icon name="layers"/><span>Quellen</span><strong>{accounts.length}</strong></div>
+                <div><Icon name="shield"/><span>Letzter Lauf vollständig</span><strong>{complete} / {accounts.length}</strong></div>
+                <div><Icon name="sync"/><span>Aktiv oder in Warteschlange</span><strong>{busy}</strong></div>
+                <div><Icon name="clock"/><span>Handlungsbedarf</span><strong>{issues}</strong></div>
+              </div>
+              {admin && <Storage revision={revision}/>}
+              <h2>Meine Sicherungen</h2>
+              <div className="grid">
+                {accounts.map(a => <Card key={a.id} account={a} admin={admin} open={() => openArchive(a.id)} refresh={refresh}/>)}
+              </div>
+            </> : <div className="card empty"><Icon name="folder"/><h2>Noch keine Sicherungen</h2>
+              {admin ? "Füge einen Import-Ordner oder ein Google Drive als erste Quelle hinzu." : "Für dich sind noch keine Quellen freigegeben."}</div>}
+          </>}
+          {view === "sources" && admin && <>
+            <h1 tabIndex={-1}>Quelle hinzufügen</h1>
+            <p className="note">Für Apple-Daten kannst du einen entpackten Export importieren. Die direkte iCloud-Verbindung ist noch nicht verfügbar.</p>
+            <div className="grid"><AddAccount done={done}/>
+              <section className="card"><h2><Icon name="cloud"/>Google Drive verbinden</h2><GoogleConnect done={done}/></section>
             </div>
-            {session.role === "admin" && <AddAccount done={refresh} />}
-            {session.role === "admin" && <section className="card"><h2>Google Drive verbinden</h2><GoogleConnect done={refresh} /></section>}
-          </>
-        )}
-      </main>
-    </>
+          </>}
+          {view === "archive" && <>
+            <div className="heading"><h1 tabIndex={-1}>Archiv</h1>
+              {active && <select aria-label="Quelle" value={active.id} onChange={e => select(e.target.value)}>
+                {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>}
+            </div>
+            {active ? <Archive key={active.id} account={active}/> : <p>Noch keine Quellen vorhanden.</p>}
+          </>}
+        </main>
+      </div>
+    </div>
   );
 }
 
@@ -134,12 +217,18 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
   const start = (kind: string) => run(async () => { await call(`/api/accounts/${a.id}/jobs/${kind}`, {}); refresh(); });
   return (
     <section className="card">
-      <h2>{a.name}</h2>
-      <p>Quelle: {a.source}</p>
-      <p>Letzter Lauf: {when(a.last_run?.finished)} {a.last_run && <Badge value={a.last_run.result} />}</p>
-      <p>Letzte vollständige Sicherung: {when(a.last_success)}</p>
-      {a.last_run && <p>{a.last_run.files ?? 0} Dateien{typeof a.last_run.errors === "number" && a.last_run.errors > 0 && `, ${a.last_run.errors} Fehler`}{a.last_run.error && ` (${a.last_run.error})`}</p>}
-      <p>Letzte Prüfung: {when(a.last_verify?.finished)} {a.last_verify && <Badge value={a.last_verify.result} />}</p>
+      <div className="source"><span className="symbol"><Icon name={a.type === "gdrive" || a.source === "Google Drive" ? "cloud" : "folder"}/></span>
+        <div><h3>{a.name}</h3>Quelle: {a.source}</div>
+        {a.last_run && <Badge value={a.last_run.result}/>}
+      </div>
+      <dl>
+        <dt>Letzter Lauf</dt><dd>{when(a.last_run?.finished)}</dd>
+        <dt>Letzte vollständige Sicherung</dt><dd>{when(a.last_success)}</dd>
+        <dt>Dateien im letzten Lauf</dt><dd>{a.last_run?.files ?? "–"}</dd>
+        <dt>Letzte Prüfung</dt><dd>{when(a.last_verify?.finished)} {a.last_verify && <Badge value={a.last_verify.result}/>}</dd>
+      </dl>
+      {typeof a.last_run?.errors === "number" && a.last_run.errors > 0 && <p className="error">{a.last_run.errors} Fehler</p>}
+      {a.last_run?.error && <p className="error">{a.last_run.error}</p>}
       {Array.isArray(a.last_verify?.errors) && a.last_verify.errors.length > 0 && (
         <ul className="error">{a.last_verify.errors.slice(0, 20).map((e, i) => <li key={i}>{e.path || "Manifest"}: {e.error}</li>)}</ul>
       )}
@@ -149,10 +238,14 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
           {admin && <details><summary>Neu anmelden</summary><GoogleConnect accountId={a.id} done={refresh} /></details>}
         </>
       )}
-      {busy && <p className="note">{busy === "verify" ? "Prüfung" : "Sicherung"} läuft …</p>}
-      {error && <p className="error">{error}</p>}
+      {busy && <div className="job">
+        <progress aria-label={busy === "verify" ? "Prüfung" : "Sicherung"}/>
+        <p role="status" className="note">{busy === "verify" ? "Prüfung" : "Sicherung"} {a.running ? "läuft …" : "wartet …"}</p>
+        {a.running && <small>{a.progress.files} verarbeitet · {bytes(a.progress.bytes)}</small>}
+      </div>}
+      {error && <p role="alert" className="error">{error}</p>}
       <div className="row">
-        <button onClick={open}>Daten ansehen</button>
+        <button className="primary" onClick={open}>Daten ansehen<Icon name="arrow"/></button>
         {admin && <button disabled={!!busy} onClick={() => start("backup")}>Jetzt sichern</button>}
         {admin && <button disabled={!!busy} onClick={() => start("verify")}>Jetzt prüfen</button>}
       </div>
@@ -160,8 +253,10 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
   );
 }
 
+const statusText = (value:string) => ({ COMPLETE:"vollständig", PARTIAL:"unvollständig", FAILED:"fehlgeschlagen" }[value] ?? value);
+
 export const Badge = ({ value }: { value: string }) => (
-  <span className={`badge ${value}`}>{{ COMPLETE: "vollständig", PARTIAL: "unvollständig", FAILED: "fehlgeschlagen" }[value] ?? value}</span>
+  <span className={`badge ${value}`}>{statusText(value)}</span>
 );
 
 function AddAccount({ done }: { done: () => void }) {
@@ -179,7 +274,7 @@ function AddAccount({ done }: { done: () => void }) {
   };
   return (
     <form className="card" onSubmit={submit}>
-      <h2>Import-Ordner hinzufügen</h2>
+      <h2><Icon name="folder"/>Import-Ordner hinzufügen</h2>
       <p>Läuft sofort und danach täglich automatisch.</p>
       <label>Name<input name="name" required /></label>
       <label>
@@ -187,7 +282,7 @@ function AddAccount({ done }: { done: () => void }) {
         <select name="source" required>{sources.map((s) => <option key={s}>{s}</option>)}</select>
       </label>
       {sources.length === 0 && <p className="note">Noch kein Ordner im Import-Verzeichnis vorhanden.</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p role="alert" className="error">{error}</p>}
       <button disabled={sources.length === 0}>Hinzufügen</button>
     </form>
   );

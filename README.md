@@ -1,4 +1,4 @@
-# Mobile Private Backup Suite
+# Mobile Backup
 **Status: erste Ausbaustufe, nur für Testdaten.** Verschlüsselte Sicherung von [Google Drive](docs/GOOGLE-DRIVE.md) (nur gegen Simulation getestet) und Import-Ordnern mit HTTPS-GUI. Noch keine Verbindung zu iCloud; Container im CI auf amd64 getestet, arm64 und NAS ungetestet ([ADR-0004](docs/adr/0004-erste-ausbaustufe.md)).
 
 Self-hosted, read-only Backup von Google Drive und aller erreichbaren iCloud-Daten außer Passwörtern (Umfang: ADR-0002, Wege teils noch unbelegt) mit Originaldateien, erreichbaren Metadaten, historischen Versionen, Multi-Account, lokaler Weboberfläche und Recovery ohne Apple-Verbindung. Nicht mit Apple oder Google verbunden oder von ihnen unterstützt.
@@ -11,6 +11,9 @@ Ziel: öffentliches Repository `tobiasplagge/mobile-private-backup-suite`, priva
 3. Projektleitungs-Agent auswählen bzw. START-HERE.md als initialen Prompt verwenden.
 4. Mit IBS-001/002 beginnen. Vor Apple-Livetests explizit isoliertes Testkonto und Zustimmung einholen.
 5. Status und Handoffs unter project/ pflegen. Nicht ausgeführte Tests nicht als bestanden markieren.
+
+## Oberfläche
+Die [Offline-Galerie](docs/screenshots/GUI.html) zeigt 13 Ansichten mit Testdaten. Die Pause in der Kopfzeile betrifft nur die Anzeige. Administratoren sehen die gesamte Belegung des Archiv-Volumes. Im Archiv zeigt die Zeitachse die logische Größe je Sicherungsstand. Der Assistent exportiert eine Datei oder einen Ordner als unverschlüsselten Browser-Download. [Details zu Zeitlimits und Medien](docs/adr/0006-anzeige-und-fristen.md) · [WCAG-Prüfung](docs/qa/WCAG-2.2-AA.md).
 
 ## Dokumente
 - [Projektstatus](docs/PROJEKTSTATUS.md)

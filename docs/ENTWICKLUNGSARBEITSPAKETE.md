@@ -1,4 +1,4 @@
-# Entwicklungsarbeitspakete — Mobile Private Backup Suite
+# Entwicklungsarbeitspakete — Mobile Backup
 Stand 25.12.2026. Jira/GitHub-Issue-fähiger Backlog. Status sämtlicher Pakete: geplant. Schätzungen als Größen S=1–2, M=3–5, L=6–10 Entwicklertage; Orientierung, keine Terminzusage. Abhängigkeiten sind Gates, nicht nur Reihenfolge.
 
 | ID | Priorität | Größe | Thema | Abhängigkeiten |

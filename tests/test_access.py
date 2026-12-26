@@ -31,6 +31,7 @@ def test_viewer_cannot_see_foreign_account(api: Api) -> None:
                 *(f"{base}/snapshots/{snapshot}/{leaf}?path=Fotos/bild.png"
                   for leaf in ("items", "content", "preview", "zip"))):
         assert viewer.get(url).status_code == 404, url
+    assert viewer.get("/api/storage").status_code == 403
     headers = {"x-csrf-token": csrf}
     assert viewer.post(f"/api/accounts/{mine}/jobs/backup", headers=headers).status_code == 403
     assert viewer.post("/api/accounts", json={"name": "x", "source": "export"},
@@ -74,3 +75,27 @@ def test_certificate(tmp_path: Path) -> None:
     own = cert.read_bytes()
     ensure_certificate(tmp_path, ["third.local"])
     assert cert.read_bytes() == own
+
+
+def test_storage_and_session_extension(api: Api) -> None:
+    anonymous = TestClient(api.app, base_url="https://testserver")
+    assert anonymous.get("/api/storage").status_code == 401
+    assert anonymous.post("/api/session/extend").status_code == 401
+    api.account()
+    assert api.client.get("/api/storage").json()["total"] > 0
+    assert api.post("/api/session/extend", csrf=False).status_code == 403
+    result = api.post("/api/session/extend")
+    assert result.json()["remaining"] == 8 * 3600
+    assert "httponly" in result.headers["set-cookie"].lower()
+    api.post("/api/logout")
+    assert api.post("/api/session/extend").status_code == 401
+
+
+def test_progress_scoped_to_job(api: Api) -> None:
+    first, second = api.account(), api.account()
+    scheduler = api.app.state.scheduler
+    scheduler._advance(first, 123)
+    assert scheduler.activity(first)["progress"] == {"files": 1, "bytes": 123}
+    assert scheduler.activity(second)["progress"] == {"files": 0, "bytes": 0}
+    api.run()
+    assert scheduler.activity(first)["progress"] == {"files": 0, "bytes": 0}

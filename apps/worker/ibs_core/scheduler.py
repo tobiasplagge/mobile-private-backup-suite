@@ -43,11 +43,23 @@ class Scheduler:
         self.jobs: queue.Queue[tuple[str, str]] = queue.Queue()
         self.pending: set[tuple[str, str]] = set()
         self._lock = threading.Lock()
+        self._counts: dict[str, tuple[int, int]] = {}
         self._stop = threading.Event()
         self._threads: list[threading.Thread] = []
         with vault.update() as state:  # a restart interrupted these; they are still due
             for account in state["accounts"].values():
                 account["running"] = None
+
+    def _advance(self, account_id: str, size: int) -> None:
+        with self._lock:
+            files, total = self._counts.get(account_id, (0, 0))
+            self._counts[account_id] = (files + 1, total + size)
+
+    def activity(self, account_id: str) -> dict[str, Any]:
+        with self._lock:
+            files, total = self._counts.get(account_id, (0, 0))
+            return {"queued": [kind for kind, key in self.pending if key == account_id],
+                    "progress": {"files": files, "bytes": total}}
 
     def enqueue(self, kind: str, account_id: str) -> bool:
         with self._lock:
@@ -70,6 +82,7 @@ class Scheduler:
             self._run(kind, account_id)
         finally:  # even a failed state write must not block later runs
             with self._lock:
+                self._counts.pop(account_id, None)
                 self.pending.discard((kind, account_id))
 
     def _run(self, kind: str, account_id: str) -> None:
@@ -82,6 +95,7 @@ class Scheduler:
         outcome: dict[str, Any]
         try:
             repo = self.vault.repository(account_id)
+            repo.progress = lambda size: self._advance(account_id, size)
             if kind == "backup":
                 if source_type == "gdrive":
                     drive = Drive(dict(credentials), **self.drive_options)

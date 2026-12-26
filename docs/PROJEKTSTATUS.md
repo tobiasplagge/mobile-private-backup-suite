@@ -16,6 +16,9 @@ Umbenannt in Mobile Private Backup Suite. Google Drive nur lesend umgesetzt (ADR
 ## GitHub (26.12.2026)
 Privates Repository `tobiasplagge/mobile-private-backup-suite`, CI grün (Lauf 51937441696): Tests, Lint, Typprüfung, Web-Build, Container-Smoke- und Egress-Test. Image und Compose laufen im CI-Test auf GitHub (amd64); arm64 und ein echtes NAS sind ungetestet. Docker Hub noch nicht eingerichtet. Kein Branch-Schutz, keine Code-Scans.
 
+## Oberfläche (26.12.2026)
+Neue Oberfläche unter dem Anzeigenamen „Mobile Backup“ (ADR-0006), umgesetzt mit ChatGPT, nachgeprüft mit Claude: 48 Tests, Ruff, mypy, Web-Build und der UI-Test (lokal, Windows, Python 3.14, nur als Administrator; nicht Teil der CI). WCAG 2.2 AA ist nicht nachgewiesen. Offen: absolute Höchstdauer für Sitzungen. Das Docker-Image 0.1.0 enthält noch die alte Oberfläche.
+
 ## Offene Entscheidungen
 - Suite-Lizenz MIT vorgeschlagen; bestätigen und Third-Party-Notices pflegen.
 - Zielhardware/NAS, Speicher und Offsite-Ziel, Verschlüsselung/Key-Recovery.

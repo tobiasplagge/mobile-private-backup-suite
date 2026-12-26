@@ -71,6 +71,7 @@ def run_backup(repo: Repository, source: Path, account_name: str) -> dict[str, A
                     continue
                 entries.append(entry | {"path": path.relative_to(source).as_posix(),
                                         "mtime_ns": before.st_mtime_ns})
+                repo.progress(entry["size"])
             except CryptoError:  # the other files must still be saved
                 failed(path, "stored copy is damaged")
             except OSError as exc:
