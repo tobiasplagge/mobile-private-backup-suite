@@ -35,6 +35,8 @@ jobs:
       COMPOSE: docker compose -f deploy/compose.yaml --env-file deploy/.env
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Validate Synology Compose example
+        run: docker compose -f deploy/synology/docker-compose.yml config --quiet
       - name: Prepare folders like on a NAS
         run: |
           root="$RUNNER_TEMP/nas"

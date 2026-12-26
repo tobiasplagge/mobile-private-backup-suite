@@ -1,0 +1,84 @@
+# Mobile Backup 0.2.0 – Synology DSM / Container Manager, nur für Testdaten
+# Vor dem Start UID:GID, IP, Hostnamen und alle NAS-Pfade anpassen.
+# Ordner vorher anlegen. Siehe deploy/synology/README.md.
+x-app: &app
+  image: tobiasplagge/mobile-private-backup-suite:0.2.0@sha256:c7154c7b3d6e9f4e432e270ee90ff423bed40967bd3a557554716a611e4c88f9
+  user: "1026:100"  # Beispiel! id -u und id -g des eigenen Dienstkontos einsetzen
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  core:
+    <<: *app
+    command: ["python", "-m", "ibs_core.service"]
+    mem_limit: 3g
+    environment:
+      IBS_CORE_HOST: "0.0.0.0"
+      IBS_ARCHIVE: /data/archive
+      IBS_STATE: /data/state
+      IBS_IMPORT: /data/import
+      IBS_SECRETS: /data/secrets
+      IBS_EGRESS_PROXY: http://egress:3128
+      IBS_TIMEZONE: Europe/Berlin
+      IBS_BACKUP_TIME: "02:00"
+    volumes:
+      - type: bind
+        source: /volume1/mobile-backup/archive
+        target: /data/archive
+        bind: {create_host_path: false}
+      - type: bind
+        source: /volume1/mobile-backup/state
+        target: /data/state
+        bind: {create_host_path: false}
+      - type: bind
+        source: /volume1/mobile-backup/import
+        target: /data/import
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        # Bei nur einem Volume siehe README, Abschnitt 2.
+        source: /volume2/mobile-backup-keys/secrets
+        target: /data/secrets
+        bind: {create_host_path: false}
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8081),3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  egress:
+    <<: *app
+    command: ["python", "-m", "ibs_web.egress"]
+    environment:
+      IBS_EGRESS_HOST: "0.0.0.0"
+    networks: [internal, outbound]
+    mem_limit: 256m
+
+  web:
+    <<: *app
+    command: ["python", "-m", "ibs_web.gateway"]
+    depends_on: [core]
+    environment:
+      IBS_BIND: "0.0.0.0"
+      IBS_TLS: /data/tls
+      IBS_CORE_URL: http://core:8081
+      IBS_HOSTNAMES: "nas.home.arpa,192.168.1.10"  # DNS-Name und IP ohne Port
+      IBS_HTTPS_PORT: "8443"
+    volumes:
+      - type: bind
+        source: /volume1/mobile-backup/tls
+        target: /data/tls
+        bind: {create_host_path: false}
+    ports:
+      - "192.168.1.10:8443:8443"  # LAN-IP des NAS, externer Port, interner Port
+    networks: [internal, lan]
+    mem_limit: 512m
+
+networks:
+  internal: {internal: true}
+  outbound: {}
+  lan: {}
