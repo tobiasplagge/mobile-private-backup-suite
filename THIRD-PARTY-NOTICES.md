@@ -11,7 +11,11 @@ Versionen und Hashes: requirements.lock, apps/web/package-lock.json. Lizenzangab
 | certifi | MPL-2.0 |
 | pillow | MIT-CMU |
 | typing-extensions | PSF-2.0 |
-| pillow-heif | BSD-3-Clause; **die Binärpakete bündeln libheif/libde265 (LGPL) und x265 (GPL)** |
+| pi-heif | BSD-3-Clause; die Binärpakete bündeln **libheif und libde265 (LGPL-3.0)**, kein x265 |
 | react, react-dom, scheduler | MIT |
 
-**Offen vor jeder Weitergabe eines Images:** Wegen x265 gelten GPL-Pflichten. Alternative ist der reine Dekoder `pi-heif` mit Python 3.14 (für 3.15 noch keine Pakete).
+## Gebündelte und mitgelieferte Software im Docker-Image
+- libheif und libde265 (LGPL-3.0) als austauschbare Bibliotheken aus dem pi-heif-Paket; Lizenztexte liegen im Paketverzeichnis (`pi_heif-*.dist-info`). Quellen: https://github.com/strukturag/libheif , https://github.com/strukturag/libde265 , Bauanleitung: https://github.com/bigcat88/pillow_heif
+- Basis-Image `python:3.14-slim` (Debian) mit Python (PSF) und üblichen Linux-Programmen, teils unter GPL/LGPL. Lizenztexte im Image unter `/usr/share/doc/*/copyright`, Quellen über https://sources.debian.org .
+
+Der eigene Code steht unter der MIT-Lizenz (LICENSE).

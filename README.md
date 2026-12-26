@@ -3,7 +3,7 @@
 
 Self-hosted, read-only Backup von Google Drive und aller erreichbaren iCloud-Daten außer Passwörtern (Umfang: ADR-0002, Wege teils noch unbelegt) mit Originaldateien, erreichbaren Metadaten, historischen Versionen, Multi-Account, lokaler Weboberfläche und Recovery ohne Apple-Verbindung. Nicht mit Apple oder Google verbunden oder von ihnen unterstützt.
 
-Ziel: öffentliches Repository `tobiasplagge/mobile-private-backup-suite`, private Installation. Kein Remote-Repo in diesem Paket angelegt. Lizenzvorschlag MIT; erst nach bestätigter Wahl Lizenzdatei setzen. Upstream: icloudpd 1.36.2 / rclone 1.76.1 (untersuchte Kandidaten, keine geprüften Build-Pins).
+Ziel: öffentliches Repository `tobiasplagge/mobile-private-backup-suite`, private Installation. Kein Remote-Repo in diesem Paket angelegt. Lizenz: [MIT](LICENSE). Upstream: icloudpd 1.36.2 / rclone 1.76.1 (untersuchte Kandidaten, keine geprüften Build-Pins).
 
 ## Einstieg in VS Code
 1. Projektordner öffnen. In Agent Customizations prüfen, dass die Agenten und Skills für den gewählten Harness erkannt werden.
@@ -22,9 +22,9 @@ Ziel: öffentliches Repository `tobiasplagge/mobile-private-backup-suite`, priva
 - [Agenten und Skills](docs/AGENTEN-SKILLS.md)
 
 ## Build / Tests / Deployment
-Voraussetzungen: Python 3.15, Node 26. Befehle in Git Bash unter Windows (Linux: `.venv/bin/` statt `.venv/Scripts/`).
+Voraussetzungen: Python 3.14, Node 26. Befehle in Git Bash unter Windows (Linux: `.venv/bin/` statt `.venv/Scripts/`).
 
-    py -3.15 -m venv .venv
+    py -3.14 -m venv .venv
     .venv/Scripts/python -m pip install --require-hashes -r requirements-dev.lock
     .venv/Scripts/python -m pytest
     .venv/Scripts/ruff check .

@@ -10,6 +10,6 @@ Abweichungen von der Spezifikation:
 - Manifeste haben noch keine Verkettung (`prev_snapshot`); „Jetzt prüfen“ bemerkt einen vollständig gelöschten Sicherungsstand nicht.
 - Sitzungen liegen im Speicher. Kein TOTP, kein Jobabbruch/Pause, keine Lease (ein Prozess, ein Worker).
 - Verschlüsselungsformat: siehe apps/worker/ibs_core/crypto.py (HKDF je Blob, AES-256-GCM in 1-MiB-Blöcken, X25519 für Recovery).
-Sicherheits-, Lizenz-, Datenschutz- und Betriebsfolgen: Eigenes STREAM-Format auf etablierten Primitiven braucht unabhängigen Review vor echten Daten. pillow-heif bündelt GPL-Code (THIRD-PARTY-NOTICES.md). Jeder Lauf liest alle Quelldateien und vorhandenen Blobs vollständig (unveränderte Inhalte werden nicht neu geschrieben); Laufzeit auf dem NAS messen.
+Sicherheits-, Lizenz-, Datenschutz- und Betriebsfolgen: Eigenes STREAM-Format auf etablierten Primitiven braucht unabhängigen Review vor echten Daten. HEIC über pi-heif (nur Dekoder, LGPL-Bibliotheken) auf Python 3.14 statt pillow-heif mit GPL-Encoder (26.12.2026, vom Maintainer bestätigt); Lizenz MIT. Jeder Lauf liest alle Quelldateien und vorhandenen Blobs vollständig (unveränderte Inhalte werden nicht neu geschrieben); Laufzeit auf dem NAS messen.
 Tests / Migration / Rollback: pytest, tests/e2e_ui.py. Container, Compose und NAS-Betrieb ungetestet.
 Offene Einschränkungen: keine Video-Umwandlung, keine Apple-Provider, keine Benachrichtigungen, keine Speicherplatzreserve, keine CI.

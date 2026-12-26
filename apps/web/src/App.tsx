@@ -108,6 +108,7 @@ function Main({ session, logout }: { session: Session; logout: () => void }) {
         <span>{session.user} · <button className="link" onClick={logout}>Abmelden</button></span>
       </header>
       <main>
+        <p className="note"><strong>Vorabversion 0.1.0:</strong> nur mit Testdaten verwenden.</p>
         {error && <p className="error">{error}</p>}
         {open ? <Archive account={open} /> : (
           <>

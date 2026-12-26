@@ -1,7 +1,6 @@
 # Publishes to Docker Hub when a version tag (v1.2.3) is pushed, and only after all CI jobs passed.
 # Needs the repository variable DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN.
-# Keep the Docker Hub repository private while the image contains GPL code without a decision
-# (see THIRD-PARTY-NOTICES.md) and no security review has happened.
+# 0.x versions are pre-releases without a security review (see docs/DOCKERHUB.md).
 name: Publish image
 on:
   push:
