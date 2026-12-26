@@ -231,3 +231,21 @@ def test_heic_preview() -> None:
     result = preview.render(sample, 32)
     assert result is not None and result.startswith(b"\xff\xd8")
     assert preview.render(b"not an image", 32) is None
+
+
+def test_caption_track_stays_in_snapshot(api: Api, paths: dict[str, Path]) -> None:
+    account = api.account()
+    api.run()
+    root = f"/api/accounts/{account}/snapshots"
+    old = api.client.get(root).json()[0]["id"]
+    source = paths["import"] / "export" / "Fotos" / "clip.vtt"
+    source.write_bytes(b"WEBVTT\n\n")
+    api.post(f"/api/accounts/{account}/jobs/backup")
+    api.run()
+    new = api.client.get(root).json()[0]["id"]
+    for snapshot, track in [(old, None), (new, "Fotos/clip.vtt")]:
+        result = api.client.get(f"{root}/{snapshot}/items?media=true").json()
+        assert next(row for row in result["files"] if row["media"] == "video")["captions"] == track
+    url = f"{root}/{new}/content?path=Fotos/clip.vtt"
+    assert api.client.get(url).headers["content-type"].startswith("text/vtt")
+    assert api.client.get(url + "&download=true").headers["content-disposition"].startswith("attachment")

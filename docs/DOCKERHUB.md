@@ -1,4 +1,4 @@
-# Mobile Private Backup Suite
+# Mobile Backup
 **Vorabversion 0.1.0. Nur mit Testdaten verwenden.** Keine unabhängige Sicherheitsprüfung, keine Gewähr.
 
 Self-hosted, nur lesende, verschlüsselte Sicherung von Google Drive und Import-Ordnern mit HTTPS-Oberfläche.

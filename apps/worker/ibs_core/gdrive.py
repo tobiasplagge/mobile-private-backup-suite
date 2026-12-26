@@ -309,6 +309,7 @@ def run_drive_backup(repo: Repository, drive: Drive, account_name: str) -> dict[
                   "description": item.get("description", ""), "exported": mime in EXPORTS}
         entries.append(content | {"path": path, "remote": remote,
                                   "mtime_ns": int(datetime.fromisoformat(modified).timestamp() * 10**9)})
+        repo.progress(content["size"])
     manifest = {"account_name": account_name, "source": "google-drive", "started": started,
                 "finished": datetime.now(timezone.utc).isoformat(),
                 "status": "PARTIAL" if errors else "COMPLETE", "entries": entries, "dirs": dirs,

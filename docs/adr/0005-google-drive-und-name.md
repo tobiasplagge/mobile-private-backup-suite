@@ -13,3 +13,5 @@ Entscheidung:
 Sicherheits-, Lizenz-, Datenschutz- und Betriebsfolgen: Threat Model kurz: gestohlenes Token erlaubt Lesen des gesamten Drive (Schutz: Verschlüsselung mit Master-Key, Widerruf im Google-Konto); untergeschobene Anmeldeadresse (state, PKCE, Sitzung, 10 Minuten); Vermischung zweier Konten (Vergleich der Google-Nutzer-ID); bösartige Dateinamen (Pfadbereinigung); Datenabfluss aus `core` (Egress-Liste). Keine neue Laufzeitabhängigkeit.
 Tests / Migration / Rollback: tests/test_gdrive.py und tests/e2e_ui.py gegen simuliertes Google. Konten ohne `type` gelten als Import-Ordner.
 Offene Einschränkungen: nie gegen ein echtes Google-Konto getestet; Egress-Prozess und Compose ungetestet; ein Worker, ein großer Erstlauf verzögert andere Konten; Kommentare, Freigaben und alte Dateiversionen von Google werden nicht gesichert.
+
+Nachtrag vom 26.12.2026 — Der Anzeigename lautet „Mobile Backup“. Technische Kennungen und Docker-Image bleiben unverändert.

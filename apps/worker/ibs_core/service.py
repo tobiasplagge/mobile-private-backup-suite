@@ -6,6 +6,7 @@ import logging
 import mimetypes
 import os
 import secrets
+import shutil
 import threading
 import time
 from collections import OrderedDict
@@ -202,8 +203,24 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
 
     @app.get("/api/session")
     def who(current: Session) -> dict[str, Any]:
-        return {"user": current["user"], "role": current["role"], "csrf": current["csrf"],
+        return {"remaining": max(0, int(current["expires"] - time.monotonic())),
+                "user": current["user"], "role": current["role"], "csrf": current["csrf"],
                 "recovery_confirmed": vault.read()["recovery_confirmed"]}
+
+    @app.post("/api/session/extend")
+    def extend(request: Request, response: Response, current: Session) -> dict[str, int]:
+        current["expires"] = time.monotonic() + SESSION_SECONDS
+        response.set_cookie(COOKIE, request.cookies[COOKIE], secure=True, httponly=True,
+                            samesite="strict", max_age=SESSION_SECONDS, path="/")
+        return {"remaining": SESSION_SECONDS}
+
+    @app.get("/api/storage")
+    def storage(_: Admin) -> dict[str, int]:
+        try:
+            usage = shutil.disk_usage(archive)
+        except OSError as exc:
+            raise HTTPException(503, "Archiv-Volume nicht erreichbar") from exc
+        return {"total": usage.total, "free": usage.free, "used": usage.used}
 
     @app.post("/api/recovery/new")
     def recovery_new(_: Admin) -> dict[str, str]:
@@ -249,8 +266,7 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
         state = vault.read()
         visible = state["users"].get(current["user"], {}).get("accounts", [])
         return [{f: account.get(f) for f in PUBLIC_FIELDS}
-                | {"type": account.get("type", "folder"), "id": key,
-                 "queued": [k for k, a in list(scheduler.pending) if a == key]}
+                | {"type": account.get("type", "folder"), "id": key} | scheduler.activity(key)
                 for key, account in state["accounts"].items()
                 if current["role"] == "admin" or key in visible]
 
@@ -266,7 +282,7 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
 
     # --- Google Drive login (PKCE; the user pastes the redirect address) ---
     @app.post("/api/google/start")
-    def google_start(body: GoogleStart, current: Admin) -> dict[str, str]:
+    def google_start(body: GoogleStart, current: Admin) -> dict[str, Any]:
         state = vault.read()
         if not state["recovery_confirmed"]:
             raise HTTPException(409, "Zuerst den Recovery-Key bestätigen")
@@ -289,7 +305,16 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
                           "state": oauth_state, "session": current["csrf"],
                           "credentials": {"client_id": client_id, "client_secret": client_secret},
                           "expires": time.monotonic() + FLOW_SECONDS}
-        return {"flow_id": flow_id, "auth_url": url}
+        return {"flow_id": flow_id, "auth_url": url, "remaining": FLOW_SECONDS}
+
+    @app.post("/api/google/extend")
+    def extend_google(current: Admin, flow_id: Annotated[str, Body(embed=True)]) -> dict[str, int]:
+        flow = flows.get(flow_id)
+        now = time.monotonic()
+        if not flow or flow["session"] != current["csrf"] or flow["expires"] <= now:
+            raise HTTPException(400, "Anmeldung abgelaufen. Bitte neu beginnen.")
+        flow["expires"] = now + FLOW_SECONDS
+        return {"remaining": FLOW_SECONDS}
 
     @app.post("/api/google/finish")
     def google_finish(body: GoogleFinish, current: Admin) -> dict[str, str]:
@@ -397,7 +422,15 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
         if media:
             rows = [r for r in rows if r["media"] != "file"]
         start = max(offset, 0)
-        return {"folders": folders, "files": rows[start:start + 200], "total": len(rows)}
+        page = rows[start:start + 200]
+        tracks = {e["path"] for e in manifest["entries"]
+                  if e["path"].endswith(".vtt") and e["size"] <= 2 * 1024**2}
+        for row in page:
+            if row["media"] == "video":
+                path = row["path"]
+                candidates = [path + ".vtt", path.rsplit(".", 1)[0] + ".vtt"]
+                row["captions"] = next((p for p in candidates if p in tracks), None)
+        return {"folders": folders, "files": page, "total": len(rows)}
 
     @app.get("/api/accounts/{account_id}/versions")
     def versions(account_id: str, path: str, current: Session) -> list[dict[str, Any]]:
@@ -436,7 +469,9 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
         entry = find(manifest, path)
         size = entry["size"]
         kind = mimetypes.guess_type(path)[0] or "application/octet-stream"
-        inline = not download and kind in INLINE
+        if path.endswith(".vtt") and size <= 2 * 1024**2:
+            kind = "text/vtt"
+        inline = not download and (kind in INLINE or (kind == "text/vtt" and size <= 2 * 1024**2))
         headers = {"Accept-Ranges": "bytes",
                    "Content-Disposition": disposition(path.rsplit("/", 1)[-1], inline),
                    "Content-Security-Policy": "sandbox; default-src 'none'"}

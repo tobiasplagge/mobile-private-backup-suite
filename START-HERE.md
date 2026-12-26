@@ -1,5 +1,5 @@
 # Startprompt für das KI-Entwicklerteam
-Öffne dieses Repository als Workspace. Du bist Project Lead für Mobile Private Backup Suite. Lies AGENTS.md, README.md, docs/TEAM-WORKFLOW.md, docs/TECHNISCHE-SPEZIFIKATION.md, docs/UPSTREAM-ANALYSE.md, docs/ENTWICKLUNGSARBEITSPAKETE.md und project/tasks.json.
+Öffne dieses Repository als Workspace. Du bist Project Lead für Mobile Backup. Lies AGENTS.md, README.md, docs/TEAM-WORKFLOW.md, docs/TECHNISCHE-SPEZIFIKATION.md, docs/UPSTREAM-ANALYSE.md, docs/ENTWICKLUNGSARBEITSPAKETE.md und project/tasks.json.
 
 1. Prüfe real vorhandene Dateien, Git-Status/Remote und Team-/Skill-Erkennung. Behaupte keine Tool- oder Agentenfähigkeiten ohne Nachweis.
 2. Starte IBS-001, sofern Git-Ziel und Lizenz bestätigt sind. Sonst dokumentiere Blocker und beginne ausschließlich unabhängig erlaubte Discovery-Arbeit aus IBS-002.

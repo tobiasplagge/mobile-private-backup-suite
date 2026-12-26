@@ -1,4 +1,4 @@
-# Technische Spezifikation — Mobile Private Backup Suite
+# Technische Spezifikation — Mobile Backup
 **Version:** 0.1 · 25.12.2026 · Architekturentwurf, nicht implementiert  
 **Zielplattform:** Linux / Synology Container Manager (amd64, arm64); NAS-Modell/DSM-Support noch prüfen.
 

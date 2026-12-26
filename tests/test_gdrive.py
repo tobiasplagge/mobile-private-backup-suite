@@ -285,3 +285,16 @@ def test_egress_tunnels_bytes(monkeypatch: pytest.MonkeyPatch) -> None:
 
     status, answer = asyncio.run(asyncio.wait_for(scenario(), 10))
     assert status.startswith(b"HTTP/1.1 200") and answer == b"ping"
+
+
+def test_flow_extension_bound_to_session(api: Api) -> None:
+    from conftest import PASSWORD
+
+    body = {"name": "Drive", "client_id": CLIENT_ID, "client_secret": CLIENT_SECRET}
+    flow = api.post("/api/google/start", body).json()
+    token = {"flow_id": flow["flow_id"]}
+    assert api.post("/api/google/extend", token, csrf=False).status_code == 403
+    assert api.post("/api/google/extend", token).json()["remaining"] == flow["remaining"]
+    other = type(api.client)(api.app, base_url="https://testserver")
+    csrf = other.post("/api/login", json={"username": "admin", "password": PASSWORD}).json()["csrf"]
+    assert other.post("/api/google/extend", json=token, headers={"x-csrf-token": csrf}).status_code == 400

@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 import uuid
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, BinaryIO, cast
@@ -35,6 +35,7 @@ class Repository:
     def __init__(self, archive: Path, account_id: str, key: bytes):
         self.account_id = str(uuid.UUID(account_id))
         self.key = key
+        self.progress: Callable[[int], None] = lambda size: None
         self.root = archive / "accounts" / self.account_id
 
     # --- blobs ---
@@ -154,6 +155,7 @@ class Repository:
                 seen.add(key)
                 try:
                     self.check(entry)
+                    self.progress(entry["size"])
                 except (crypto.CryptoError, OSError) as exc:
                     errors.append({"snapshot": snapshot_id, "path": entry["path"],
                                    "error": type(exc).__name__})
