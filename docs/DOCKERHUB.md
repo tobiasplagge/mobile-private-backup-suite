@@ -1,5 +1,5 @@
 # Mobile Backup
-**Vorabversion 0.1.0. Nur mit Testdaten verwenden.** Keine unabhängige Sicherheitsprüfung, keine Gewähr.
+**Vorabversion 0.2.0. Nur mit Testdaten verwenden.** Keine unabhängige Sicherheitsprüfung, keine Gewähr.
 
 Self-hosted, nur lesende, verschlüsselte Sicherung von Google Drive und Import-Ordnern mit HTTPS-Oberfläche.
 **Noch keine Verbindung zu iCloud.** Google Drive ist nur gegen eine Simulation getestet. Geprüft auf amd64;
@@ -12,7 +12,7 @@ arm64 und echte NAS-Geräte sind ungetestet. Nicht mit Apple oder Google verbund
 
 ```yaml
 x-app: &app
-  image: <dockerhub-name>/mobile-private-backup-suite:0.1.0
+  image: <dockerhub-name>/mobile-private-backup-suite:0.2.0
   user: "1000:1000"
   read_only: true
   tmpfs: [/tmp]

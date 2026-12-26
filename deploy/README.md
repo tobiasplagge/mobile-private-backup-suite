@@ -25,5 +25,5 @@ Benötigt: Kopie des Ordners `archive` und den Recovery-Key (wird abgefragt, nie
 1. Auf Docker Hub das Repository `mobile-private-backup-suite` **zuerst selbst als privat** anlegen.
 2. Dort ein Access Token mit Lese- und Schreibrecht erzeugen.
 3. In GitHub unter *Settings → Secrets and variables → Actions*: Variable `DOCKERHUB_USERNAME`, Secret `DOCKERHUB_TOKEN`.
-4. Version veröffentlichen: `git tag v0.1.0 && git push origin v0.1.0`. Der Ablauf testet, baut für amd64/arm64 und lädt hoch.
-5. Auf dem NAS in `.env` `IBS_IMAGE=<name>/mobile-private-backup-suite:0.1.0` setzen, `docker login`, dann `docker compose ... pull` und `up -d --no-build`.
+4. Version veröffentlichen: `git tag v0.2.0 && git push origin v0.2.0`. Der Ablauf testet, baut für amd64/arm64 und lädt hoch.
+5. Auf dem NAS in `.env` `IBS_IMAGE=<name>/mobile-private-backup-suite:0.2.0` setzen, `docker login`, dann `docker compose ... pull` und `up -d --no-build`.
