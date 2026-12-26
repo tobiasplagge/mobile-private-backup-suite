@@ -1,0 +1,29 @@
+[project]
+name = "mobile-private-backup-suite"
+version = "0.1.0.dev0"
+requires-python = ">=3.15"
+
+[tool.pytest.ini_options]
+pythonpath = ["apps/worker", "apps/api"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py315"
+extend-exclude = [".venv", "apps/web"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"apps/worker/ibs_core/preview.py" = ["S603"]
+"apps/worker/ibs_core/service.py" = ["B008"]
+
+[tool.mypy]
+python_version = "3.15"
+files = ["apps/worker/ibs_core", "apps/api/ibs_web"]
+mypy_path = ["apps/worker", "apps/api"]
+check_untyped_defs = true
+ignore_missing_imports = true

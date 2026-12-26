@@ -1,0 +1,2 @@
+# Projektweite Copilot-Anweisungen
+Die verbindliche Quelle ist [AGENTS.md](../AGENTS.md). Vor Änderungen zusätzlich [Team-Workflow](../docs/TEAM-WORKFLOW.md) und [technische Spezifikation](../docs/TECHNISCHE-SPEZIFIKATION.md) lesen. Agenten in .github/agents und Skills in .github/skills sind projektspezifisch. Keine Apple-Daten, Secrets, produktiven Logs oder Backup-Dateien committen; keine Apple-Schreiboperationen. Status nur anhand tatsächlicher Tests ändern. Keine automatischen Releases/Deployments ohne Freigabe.

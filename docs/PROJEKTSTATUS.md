@@ -1,0 +1,21 @@
+# Projektstatus – Initialisierungspaket
+Datum der ursprünglichen Analyse: 25.12.2026.
+
+**Erledigt (Planung):** Upstream-Analyse ausgewählter Release-Quelldateien; technische Spezifikation; 20 Arbeitspakete (später auf 27 erweitert, ADR-0002/0003); AGENTS.md; Rollen- und Skill-Anweisungen; Public-Repo-Sicherheitsplan.
+
+**Nicht erledigt:** Remote-Repo-Erstellung, GitHub-Issues/Settings, vollständige Commit-Pins, Lizenzfreigabe der Suite, lauffähiger Code, Docker-Images, Live-Apple-Test, Build, Sicherheits-Audit und Recovery-Test. Ein GitHub-Login war für die Erstellung erforderlich; der Nutzer hat anschließend die lokale Projektübergabe gewählt.
+
+**Ziel:** öffentliches Repository `tobiasplagge/mobile-private-backup-suite`. Installation privat, keine iCloud-Daten in Git. Zuerst IBS-001/002, erst danach produktive Integrationsarbeit. Neue Agenten dürfen keine abgearbeiteten Pakete vortäuschen.
+
+## Stand Umsetzung (25.12.2026)
+Erste Ausbaustufe laut ADR-0004: lokal unter Windows getestet (pytest, Ruff, mypy, UI-Test). Nicht getestet: Container, Compose, NAS, Linux, Videowiedergabe im Browser. Kein Security-Review, keine CI, kein Apple-Zugriff. Kein Arbeitspaket ist abgeschlossen.
+
+## Ergänzung 26.12.2026
+Umbenannt in Mobile Private Backup Suite. Google Drive nur lesend umgesetzt (ADR-0005, IBS-028), getestet ausschließlich gegen ein simuliertes Google. Egress-Prozess im Container ungetestet.
+
+## Offene Entscheidungen
+- Suite-Lizenz MIT vorgeschlagen; bestätigen und Third-Party-Notices pflegen.
+- Zielhardware/NAS, Speicher und Offsite-Ziel, Verschlüsselung/Key-Recovery.
+- Apple-Testkonten und erlaubte Live-Testfenster; ADP/FIDO und Shared Library Coverage.
+- Pinning der Runtime-/Dependency-Versionen erst nach Audit.
+- Existenz und tatsächliche Sicherheitseinstellungen des Zielrepos nach Anlage überprüfen.

@@ -1,0 +1,8 @@
+cryptography==51.0.1
+fastapi==0.168.5
+uvicorn==0.58.0
+argon2-cffi==25.1.0
+httpx==0.29.0
+pillow==13.0.0
+pillow-heif==1.9.0
+tzdata

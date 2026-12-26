@@ -1,0 +1,9 @@
+# ADR-0003: Verschlüsselte Ablage und Vorschau
+Status: proposed
+Datum / Owner / Review: 25.12.2026 / project-lead / Security-Review offen
+Kontext und Anforderungen: Der Maintainer verlangt, dass alle Daten verschlüsselt abgelegt werden, sich in der GUI wie bei klassischen Backup-Lösungen prüfen lassen und Bilder und Videos ansehbar sind.
+Optionen / Quellen: nur Volume-Verschlüsselung des NAS (schützt Kopien und Exporte nicht) oder Verschlüsselung durch die Suite (gewählt). Schlüssel beim Start: automatisch oder Passphrase.
+Entscheidung: Die Suite verschlüsselt Blobs, Metadaten, Manifeste, Staging, Vorschauen und Offsite-Kopien. Verschlüsselt wird im Stream; kein Klartext auf Datenträgern. Etabliertes, blockweise authentifiziertes Format mit wahlfreiem Zugriff, das abgeschnittene oder vertauschte Blöcke erkennt; keine Eigenkryptografie; Bibliothek nach Audit (IBS-002/006). Objektnamen per HMAC mit Account-Schlüssel; Klartext-SHA-256 nur im verschlüsselten Manifest, zusätzlich Ciphertext-Hash für Prüfung ohne Schlüssel. Ein Schlüssel je Account, mit Master-Key umschlossen. Offline-Recovery-Key, vor dem ersten Backup bestätigt. Start (vom Maintainer entschieden, 25.12.2026): automatisch, Master-Key in separatem Secret-Ordner, keine Passphrase.
+Sicherheits-, Lizenz-, Datenschutz- und Betriebsfolgen: Verlust von Master-Key und Recovery-Key bedeutet Datenverlust. Automatischer Start schützt gestohlene Datenträger und Kopien nur, wenn der Schlüssel nicht mitgenommen wird, nicht ein kompromittiertes laufendes NAS. PostgreSQL (Dateinamen, Orte) samt WAL und Dumps auf verschlüsseltem Volume. Medienkonverter brauchen Lizenz-Audit.
+Tests / Migration / Rollback: Manipulation, Abschneiden, falscher Schlüssel, Klartext-Suche auf allen Volumes, Restore auf frischem Host nur mit Recovery-Material. Vor IBS-008 festlegen, da Blobs unveränderlich sind.
+Offene Einschränkungen: Verschlüsselungsunterstützung des Ziel-NAS. Stand der Umsetzung: ADR-0004.

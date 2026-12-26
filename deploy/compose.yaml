@@ -1,0 +1,68 @@
+# Not yet tested on a NAS. Settings: copy example.env to .env (no secrets belong in either file).
+name: mobile-private-backup-suite
+
+x-hardening: &hardening
+  image: ${IBS_IMAGE:-mobile-private-backup-suite:dev}
+  user: "${IBS_UID:?}:${IBS_GID:?}"
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped   # backups start again automatically after a NAS reboot
+
+services:
+  core:
+    <<: *hardening
+    build: {context: .., dockerfile: deploy/Containerfile}
+    command: ["python", "-m", "ibs_core.service"]
+    environment:
+      IBS_ARCHIVE: /data/archive
+      IBS_STATE: /data/state
+      IBS_SECRETS: /data/secrets
+      IBS_IMPORT: /data/import
+      IBS_CORE_HOST: 0.0.0.0
+      IBS_EGRESS_PROXY: http://egress:3128
+      IBS_TIMEZONE: ${IBS_TIMEZONE:-Europe/Berlin}
+      IBS_BACKUP_TIME: ${IBS_BACKUP_TIME:-02:00}
+    volumes:
+      - ${IBS_ROOT:?}/archive:/data/archive
+      - ${IBS_ROOT:?}/state:/data/state
+      - ${IBS_SECRETS_DIR:?}:/data/secrets   # keep on another volume than the archive
+      - ${IBS_ROOT:?}/import:/data/import:ro
+    networks: [internal]     # no published port, no internet access
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket;socket.create_connection(('127.0.0.1',8081),3)"]
+
+  egress:
+    <<: *hardening
+    command: ["python", "-m", "ibs_web.egress"]   # CONNECT to the listed Google hosts only
+    environment:
+      IBS_EGRESS_HOST: 0.0.0.0
+    networks: [internal, outbound]
+    mem_limit: 256m
+
+  web:
+    <<: *hardening
+    command: ["python", "-m", "ibs_web.gateway"]
+    depends_on: [core]
+    environment:
+      IBS_BIND: 0.0.0.0
+      IBS_TLS: /data/tls
+      IBS_CORE_URL: http://core:8081
+      IBS_HOSTNAMES: ${IBS_HOSTNAMES:?}
+      IBS_HTTPS_PORT: "8443"
+      IBS_HTTP_PORT: "8080"
+      IBS_PUBLIC_HTTPS_PORT: ${IBS_HTTPS_PORT:-8443}
+    volumes:
+      - ${IBS_ROOT:?}/tls:/data/tls   # no archive keys here
+    ports:
+      - "${IBS_LAN_IP:?}:${IBS_HTTPS_PORT:-8443}:8443"
+      - "${IBS_LAN_IP:?}:${IBS_HTTP_PORT:-8080}:8080"
+    networks: [internal, lan]
+    mem_limit: 512m
+
+networks:
+  internal: {internal: true}
+  lan: {}
+  outbound: {}

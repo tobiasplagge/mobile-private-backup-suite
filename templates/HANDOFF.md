@@ -1,0 +1,11 @@
+# Handoff IBS-XXX
+- Status: planned|ready|in_progress|review|blocked|done
+- Owner / Reviewer:
+- Branch/Commit (falls vorhanden):
+- Änderungen / relevante Pfade:
+- Entscheidungs- und Quellenbelege:
+- Tatsächlich ausgeführte Prüfungen (Befehl, Exitcode, Ergebnis):
+- Nicht ausgeführte Prüfungen / Grund:
+- Security-/Metadatenlücken:
+- Blocker / offene Entscheidungen:
+- Nächste Aktion und Owner:

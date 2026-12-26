@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "project": "mobile-private-backup-suite",
+  "repository_target": "tobiasplagge/mobile-private-backup-suite",
+  "visibility": "public",
+  "deployment": "private",
+  "status": "implementation",
+  "tasks": [
+    {
+      "id": "IBS-001",
+      "priority": "P0",
+      "estimate": "S",
+      "title": "Repository + CI-Grundregeln",
+      "owner": "devops-release",
+      "depends_on": [],
+      "external_gates": [
+        "Zielrepository und Suite-Lizenz bestätigt"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-002",
+      "priority": "P0",
+      "estimate": "M",
+      "title": "Upstream- und Lizenz-Audit",
+      "owner": "upstream-researcher",
+      "depends_on": [
+        "IBS-001"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": [
+        "Vom Maintainer vorerst zurückgestellt (25.12.2026)"
+      ]
+    },
+    {
+      "id": "IBS-003",
+      "priority": "P0",
+      "estimate": "L",
+      "title": "Apple Auth/ADP-Spike",
+      "owner": "upstream-researcher",
+      "depends_on": [
+        "IBS-002"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Live-Apple-Tests; ansonsten Fixture-only"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-004",
+      "priority": "P0",
+      "estimate": "L",
+      "title": "Photos Raw-Metadaten-Spike",
+      "owner": "photos-provider",
+      "depends_on": [
+        "IBS-002",
+        "IBS-003"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-005",
+      "priority": "P0",
+      "estimate": "L",
+      "title": "Drive API/CLI-Spike",
+      "owner": "drive-provider",
+      "depends_on": [
+        "IBS-002",
+        "IBS-003"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-006",
+      "priority": "P0",
+      "estimate": "M",
+      "title": "Threat Model / Contracts",
+      "owner": "project-lead",
+      "depends_on": [
+        "IBS-003",
+        "IBS-004",
+        "IBS-005"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-007",
+      "priority": "P1",
+      "estimate": "M",
+      "title": "DB, Schema und persistente Queue",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-006"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-008",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Immutable Storage/Ingest",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-006",
+        "IBS-007",
+        "IBS-009"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-009",
+      "priority": "P1",
+      "estimate": "M",
+      "title": "Secret Vault & Account Isolation",
+      "owner": "security-reviewer",
+      "depends_on": [
+        "IBS-006",
+        "IBS-007"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-010",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Photos-Provider + Assetgraph",
+      "owner": "photos-provider",
+      "depends_on": [
+        "IBS-004",
+        "IBS-008",
+        "IBS-009"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-011",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Metadaten-Pipeline + Coverage",
+      "owner": "photos-provider",
+      "depends_on": [
+        "IBS-004",
+        "IBS-008",
+        "IBS-010"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-012",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Drive-Provider + Versionierung",
+      "owner": "drive-provider",
+      "depends_on": [
+        "IBS-005",
+        "IBS-008",
+        "IBS-009"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-013",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Scheduler, Retry, Reconciliation",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-007",
+        "IBS-008",
+        "IBS-009",
+        "IBS-010",
+        "IBS-011",
+        "IBS-012"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-014",
+      "priority": "P1",
+      "estimate": "M",
+      "title": "REST API, Auth, RBAC",
+      "owner": "api-web",
+      "depends_on": [
+        "IBS-007",
+        "IBS-009",
+        "IBS-013"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-015",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "WebUI und MFA-Wizard",
+      "owner": "api-web",
+      "depends_on": [
+        "IBS-014",
+        "IBS-027"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-016",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Restore + DB-Rebuild",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-008",
+        "IBS-010",
+        "IBS-011",
+        "IBS-012",
+        "IBS-014"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-017",
+      "priority": "P1",
+      "estimate": "M",
+      "title": "Docker/NAS, Monitoring, Offsite",
+      "owner": "devops-release",
+      "depends_on": [
+        "IBS-013",
+        "IBS-014",
+        "IBS-015",
+        "IBS-016"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-018",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "E2E, Security, Release Gate",
+      "owner": "qa-recovery",
+      "depends_on": [
+        "IBS-001",
+        "IBS-002",
+        "IBS-003",
+        "IBS-004",
+        "IBS-005",
+        "IBS-006",
+        "IBS-007",
+        "IBS-008",
+        "IBS-009",
+        "IBS-010",
+        "IBS-011",
+        "IBS-012",
+        "IBS-013",
+        "IBS-014",
+        "IBS-015",
+        "IBS-016",
+        "IBS-017",
+        "IBS-021",
+        "IBS-022",
+        "IBS-023",
+        "IBS-024",
+        "IBS-025",
+        "IBS-026",
+        "IBS-027",
+        "IBS-028"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-019",
+      "priority": "P2",
+      "estimate": "M",
+      "title": "Upstream-Update-Routine",
+      "owner": "devops-release",
+      "depends_on": [
+        "IBS-018"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-020",
+      "priority": "P2",
+      "estimate": "L",
+      "title": "Optionale Erweiterungen",
+      "owner": "project-lead",
+      "depends_on": [
+        "IBS-018"
+      ],
+      "external_gates": [],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-021",
+      "priority": "P0",
+      "estimate": "M",
+      "title": "Spike Mail/Kalender/Kontakte",
+      "owner": "upstream-researcher",
+      "depends_on": [
+        "IBS-002"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-022",
+      "priority": "P0",
+      "estimate": "L",
+      "title": "Spike Notizen/Erinnerungen/weitere Daten",
+      "owner": "upstream-researcher",
+      "depends_on": [
+        "IBS-002",
+        "IBS-003"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-023",
+      "priority": "P0",
+      "estimate": "L",
+      "title": "Spike lokales iPhone-/iPad-Backup",
+      "owner": "upstream-researcher",
+      "depends_on": [
+        "IBS-002"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-024",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Provider Mail/Kalender/Kontakte",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-008",
+        "IBS-009",
+        "IBS-021"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-025",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Provider Notizen/Erinnerungen und Datenexport-Import",
+      "owner": "backup-engineer",
+      "depends_on": [
+        "IBS-008",
+        "IBS-009",
+        "IBS-022"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-026",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Lokales Gerätebackup",
+      "owner": "devops-release",
+      "depends_on": [
+        "IBS-008",
+        "IBS-009",
+        "IBS-023"
+      ],
+      "external_gates": [
+        "Ausdrückliche Freigabe für Tests mit Testkonto/Testgerät"
+      ],
+      "status": "planned",
+      "evidence": [],
+      "blockers": []
+    },
+    {
+      "id": "IBS-027",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Vorschau und Medienwiedergabe",
+      "owner": "api-web",
+      "depends_on": [
+        "IBS-008",
+        "IBS-009",
+        "IBS-010",
+        "IBS-014"
+      ],
+      "external_gates": [],
+      "status": "in_progress",
+      "evidence": [
+        "ADR-0004: Teilumfang lokal umgesetzt (25.12.2026), Abnahmekriterien noch nicht erfüllt"
+      ],
+      "blockers": []
+    },
+    {
+      "id": "IBS-028",
+      "priority": "P1",
+      "estimate": "L",
+      "title": "Google Drive",
+      "owner": "drive-provider",
+      "depends_on": [
+        "IBS-008",
+        "IBS-009",
+        "IBS-014"
+      ],
+      "external_gates": [
+        "Separates Google-Testkonto und Freigabe für Live-Test"
+      ],
+      "status": "in_progress",
+      "evidence": [
+        "26.12.2026: umgesetzt und gegen simuliertes Google getestet (tests/test_gdrive.py)"
+      ],
+      "blockers": []
+    }
+  ]
+}

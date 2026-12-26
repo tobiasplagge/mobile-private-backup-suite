@@ -1,0 +1,11 @@
+# IBS-XXX – Titel
+- Owner/Rolle:
+- Abhängigkeiten und Gate:
+- Scope / Nicht-Scope:
+- Erlaubte Dateien/Module:
+- Inputs / Evidenz:
+- Akzeptanzkriterien:
+- Risiko / Security / Datenschutz:
+- Tests (normal, Fehler, Recovery):
+- Review-Owner:
+- Stop-Bedingungen:
