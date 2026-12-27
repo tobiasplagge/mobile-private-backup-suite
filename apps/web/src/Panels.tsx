@@ -3,6 +3,11 @@ import { call, type Account, type Snapshot } from "./api";
 import { Icon } from "./Icon";
 import { Badge, when } from "./App";
 
+export const errorText = (code: string) => ({
+  REAUTH_REQUIRED: "Bitte neu anmelden.",
+  ADP_APPROVAL_REQUIRED: "Freigabe auf dem Apple-Gerät fehlt. „Jetzt sichern“ wählen und dort bestätigen.",
+}[code] ?? code);
+
 export function bytes(value: number) {
   const scale = Math.min(5, Math.floor(Math.log10(Math.max(value, 1)) / 3));
   return (value / 1000 ** scale).toLocaleString("de-DE", {maximumFractionDigits: 1})
@@ -33,7 +38,8 @@ export function Modal({title, close, children}: {title: string; close: () => voi
   </dialog>;
 }
 
-export function Timeout({seconds, flowId, expire}: {seconds:number; flowId?:string; expire:()=>void}) {
+export function Timeout({seconds, flowId, url = "/api/google/extend", title = "Google-Verbindung abschließen", expire}:
+  {seconds:number; flowId?:string; url?:string; title?:string; expire:()=>void}) {
   const [deadline, setDeadline] = useState(() => Date.now() + seconds * 1000);
   const [warn, setWarn] = useState(false);
   const [error, setError] = useState(false);
@@ -46,7 +52,7 @@ export function Timeout({seconds, flowId, expire}: {seconds:number; flowId?:stri
   }, [deadline]);
   async function extend() {
     try {
-      const result = await call<{remaining:number}>(flowId ? "/api/google/extend" : "/api/session/extend",
+      const result = await call<{remaining:number}>(flowId ? url : "/api/session/extend",
         flowId ? {flow_id:flowId} : {});
       setDeadline(Date.now() + result.remaining * 1000);
       setError(false);
@@ -54,7 +60,7 @@ export function Timeout({seconds, flowId, expire}: {seconds:number; flowId?:stri
     } catch { setError(true); }
   }
   if (!warn) return null;
-  return <Modal title={flowId ? "Google-Verbindung abschließen" : "Sitzung läuft ab"} close={() => setWarn(false)}>
+  return <Modal title={flowId ? title : "Sitzung läuft ab"} close={() => setWarn(false)}>
     <p role="alert">Die Frist endet um {new Date(deadline).toLocaleTimeString("de-DE")}.
       {flowId && " Die Verlängerung gilt nur für den lokalen Anmeldevorgang."}</p>
     {error && <p role="alert">Verlängerung fehlgeschlagen. Versuche es erneut.</p>}
@@ -132,7 +138,7 @@ export function Notifications({accounts,open}: {accounts:Account[]; open:(id:str
     {!list.length && <p>Es liegen noch keine Ergebnisse vor.</p>}
     {list.map(({id,name,label,run}) => <div className="event" key={id+label}>
       <div><strong>{name} · {label}</strong><p>{when(run.finished)}</p>
-      {run.error && <p className="error">{run.error === "REAUTH_REQUIRED" ? "Bitte bei Google neu anmelden." : run.error}</p>}</div>
+      {run.error && <p className="error">{errorText(run.error)}</p>}</div>
       <Badge value={run.result}/><button onClick={() => open(id)}>Archiv öffnen</button>
     </div>)}
   </section>;

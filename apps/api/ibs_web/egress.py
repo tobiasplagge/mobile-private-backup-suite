@@ -5,8 +5,13 @@ TLS stays end to end between the core and the provider. This process holds no ke
 import asyncio
 import logging
 import os
+import re
 
-ALLOWED = {"www.googleapis.com", "oauth2.googleapis.com"}
+ALLOWED = re.compile(
+    r"www\.googleapis\.com|oauth2\.googleapis\.com"                      # Google Drive
+    r"|idmsa\.apple\.com|setup\.icloud\.com|p\d+-ckdatabasews\.icloud\.com"  # iCloud sign-in and Photos
+    r"|([a-z0-9-]+\.)+icloud-content\.com"                                # iCloud downloads
+)
 
 
 def allowed(request_line: str) -> str | None:
@@ -14,7 +19,7 @@ def allowed(request_line: str) -> str | None:
     if len(parts) != 3 or parts[0] != "CONNECT":
         return None
     host, _, port = parts[1].rpartition(":")
-    return host if host in ALLOWED and port == "443" else None
+    return host if ALLOWED.fullmatch(host) and port == "443" else None
 
 
 async def _pipe(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

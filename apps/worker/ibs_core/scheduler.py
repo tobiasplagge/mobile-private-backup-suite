@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from . import icloud
 from .backup import resolve_source, run_backup
 from .gdrive import Drive, ReauthRequired, run_drive_backup
+from .store import Repository
 from .vault import Vault
 
 log = logging.getLogger("ibs.scheduler")
@@ -37,9 +39,11 @@ def is_due(account: dict[str, Any], now: datetime, at: time, zone: ZoneInfo) -> 
 
 class Scheduler:
     def __init__(self, vault: Vault, import_root: Path, at: time = time(2, 0),
-                 zone: str = "Europe/Berlin", drive_options: dict[str, Any] | None = None):
+                 zone: str = "Europe/Berlin", drive_options: dict[str, Any] | None = None,
+                 icloud_factory: icloud.Factory = icloud.Client):
         self.vault, self.import_root, self.at, self.zone = vault, import_root, at, ZoneInfo(zone)
         self.drive_options = drive_options or {}
+        self.icloud_factory = icloud_factory
         self.jobs: queue.Queue[tuple[str, str]] = queue.Queue()
         self.pending: set[tuple[str, str]] = set()
         self._lock = threading.Lock()
@@ -103,6 +107,8 @@ class Scheduler:
                         outcome = run_drive_backup(repo, drive, name)
                     finally:
                         drive.close()
+                elif source_type == "icloud":
+                    outcome = self._icloud(repo, account_id, dict(credentials), name)
                 else:
                     outcome = run_backup(repo, resolve_source(self.import_root, source), name)
                 result = outcome["status"]
@@ -111,6 +117,8 @@ class Scheduler:
                 result = "FAILED" if outcome["errors"] else "COMPLETE"
         except ReauthRequired:
             outcome, result = {"error": "REAUTH_REQUIRED"}, "FAILED"
+        except icloud.ApprovalRequired:
+            outcome, result = {"error": "ADP_APPROVAL_REQUIRED"}, "FAILED"
         except Exception as exc:  # a failing job must never stop the scheduler
             log.error("%s job failed: %s", kind, type(exc).__name__)  # no file names in logs
             outcome, result = {"error": type(exc).__name__}, "FAILED"
@@ -122,12 +130,25 @@ class Scheduler:
                 account["last_run"] = {"result": result, "finished": finished, **outcome}
                 if outcome.get("error") == "REAUTH_REQUIRED":
                     account["auth"] = "REAUTH_REQUIRED"
-                if result != "FAILED":
+                # an unanswered approval must not notify the Apple devices every hour
+                if result != "FAILED" or outcome.get("error") == "ADP_APPROVAL_REQUIRED":
                     account["last_attempt"] = started.isoformat()
                 if result == "COMPLETE":
                     account["last_success"] = started.isoformat()
             else:
                 account["last_verify"] = {"result": result, "finished": finished, **outcome}
+
+    def _icloud(self, repo: Repository, account_id: str, credentials: dict[str, Any],
+                name: str) -> dict[str, Any]:
+        before = credentials.get("session")
+        try:
+            with icloud.connected(self.icloud_factory, credentials) as client:
+                return icloud.run_icloud_backup(repo, client.library(), name)
+        finally:  # keep refreshed cookies, unless the user signed in again meanwhile
+            with self.vault.update() as state:
+                stored = state["credentials"][account_id]
+                if stored.get("session") == before:
+                    stored["session"] = credentials.get("session")
 
     def _work(self) -> None:
         while not self._stop.is_set():

@@ -24,7 +24,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
-from . import preview
+from . import icloud, preview
 from .backup import SourceUnavailable, resolve_source
 from .crypto import CryptoError
 from .export import zip_stream
@@ -78,6 +78,25 @@ class GoogleFinish(BaseModel):
     redirect_url: str = Field(max_length=4000)
 
 
+class ICloudStart(BaseModel):
+    name: str = Field(default="", max_length=80)
+    apple_id: str = Field(default="", max_length=200)
+    password: str = Field(min_length=1, max_length=256)
+    adp: bool = False
+    remember: bool = False
+    account_id: str | None = None
+
+
+class ICloudSms(BaseModel):
+    flow_id: str = Field(max_length=64)
+    phone_id: int
+
+
+class ICloudFinish(BaseModel):
+    flow_id: str = Field(max_length=64)
+    code: str = Field(min_length=4, max_length=12)
+
+
 class Throttle:
     """At most `limit` failures per key within `window` seconds."""
 
@@ -104,10 +123,17 @@ class Throttle:
 def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: Path,
                start_scheduler: bool = True, backup_at: clock = clock(2, 0),
                zone: str = "Europe/Berlin", drive_transport: httpx.BaseTransport | None = None,
-               drive_proxy: str | None = None) -> FastAPI:
+               drive_proxy: str | None = None,
+               icloud_factory: icloud.Factory | None = None) -> FastAPI:
     vault = Vault(archive, state_dir, secrets_dir)
     drive_options: dict[str, Any] = {"transport": drive_transport, "proxy": drive_proxy}
-    scheduler = Scheduler(vault, import_root, backup_at, zone, drive_options)
+
+    def apple(apple_id: str, password: str | None, stored: dict[str, str] | None) -> Any:
+        return icloud.Client(apple_id, password, stored, drive_proxy)
+
+    connect: icloud.Factory = icloud_factory or apple
+    scheduler = Scheduler(vault, import_root, backup_at, zone, drive_options, connect)
+    logins: dict[str, dict[str, Any]] = {}
     flows: dict[str, dict[str, Any]] = {}
     hasher = PasswordHasher()
     dummy_hash = hasher.hash(secrets.token_urlsafe(16))
@@ -123,6 +149,8 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
             scheduler.start()
         yield
         scheduler.stop()
+        for flow in logins.values():
+            flow["client"].close()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.vault, app.state.scheduler = vault, scheduler
@@ -349,6 +377,119 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
             account_id = vault.create_account(flow["name"], "Google Drive", "gdrive", credentials)
         scheduler.tick()
         return {"id": account_id}
+
+    # --- iCloud Photos login (password, then a code; only the session is stored) ---
+    def drop_logins(everything_older_than: float) -> None:
+        for key in [k for k, f in logins.items() if f["expires"] < everything_older_than]:
+            flow = logins.pop(key, None)
+            if flow:
+                flow["client"].close()
+
+    def pending(flow_id: str, current: dict[str, Any]) -> dict[str, Any]:
+        drop_logins(time.monotonic())
+        flow = logins.get(flow_id)
+        if not flow or flow["session"] != current["csrf"]:
+            raise HTTPException(400, "Anmeldung abgelaufen. Bitte neu beginnen.")
+        return flow
+
+    def apple_error(exc: Exception) -> HTTPException:
+        if isinstance(exc, ImportError):
+            return HTTPException(503, "Die iCloud-Bibliothek fehlt in dieser Installation")
+        if isinstance(exc, icloud.ICloudError):
+            return HTTPException(400, str(exc))
+        return HTTPException(400, f"Anmeldung bei Apple fehlgeschlagen ({type(exc).__name__})")
+
+    def store_login(flow: dict[str, Any]) -> dict[str, str]:
+        client = flow["client"]
+        try:
+            credentials: dict[str, Any] = {"apple_id": flow["apple_id"], "adp": flow["adp"],
+                                           "session": client.session_files()}
+        finally:
+            client.close()
+        if flow["password"]:
+            credentials["password"] = flow["password"]
+        account_id: str | None = flow["account_id"]
+        if account_id:
+            with vault.update() as state:
+                state["credentials"][account_id] = credentials
+                state["accounts"][account_id] |= {"auth": "READY", "last_attempt": None, "last_run": None}
+        else:
+            account_id = vault.create_account(flow["name"], "iCloud Fotos", "icloud", credentials)
+        scheduler.tick()
+        return {"id": account_id}
+
+    @app.post("/api/icloud/start")
+    def icloud_start(body: ICloudStart, current: Admin) -> dict[str, Any]:
+        state = vault.read()
+        if not state["recovery_confirmed"]:
+            raise HTTPException(409, "Zuerst den Recovery-Key bestätigen")
+        apple_id, stored = body.apple_id.strip(), None
+        if body.account_id:
+            if allowed(current, body.account_id).get("type") != "icloud":
+                raise HTTPException(400, "Kein iCloud-Konto")
+            apple_id = state["credentials"][body.account_id]["apple_id"]  # never switch the account
+        elif not body.name.strip():
+            raise HTTPException(400, "Name fehlt")
+        if "@" not in apple_id:
+            raise HTTPException(400, "Apple-ID fehlt")
+        key = "icloud:" + apple_id.casefold()
+        throttle.check(key)  # repeated failures can lock the Apple account
+        drop_logins(time.monotonic())
+        try:
+            client = connect(apple_id, body.password, stored)
+        except ReauthRequired as exc:
+            throttle.fail(key)
+            raise HTTPException(400, "Apple hat die Anmeldung abgelehnt. Passwort prüfen und nicht "
+                                     "oft hintereinander wiederholen.") from exc
+        except Exception as exc:
+            throttle.fail(key)
+            raise apple_error(exc) from exc
+        flow = {"client": client, "apple_id": apple_id, "name": body.name.strip(), "adp": body.adp,
+                "password": body.password if body.remember else None, "account_id": body.account_id,
+                "session": current["csrf"], "expires": time.monotonic() + FLOW_SECONDS, "tries": 0}
+        try:
+            if not client.needs_code():
+                return store_login(flow)
+            phones = client.phones()
+            client.push_code()
+        except Exception as exc:
+            client.close()
+            raise apple_error(exc) from exc
+        flow_id = secrets.token_urlsafe(24)
+        logins[flow_id] = flow
+        return {"flow_id": flow_id, "phones": phones, "remaining": FLOW_SECONDS}
+
+    @app.post("/api/icloud/sms")
+    def icloud_sms(body: ICloudSms, current: Admin) -> dict[str, bool]:
+        flow = pending(body.flow_id, current)
+        try:
+            flow["client"].send_sms(body.phone_id)
+        except Exception as exc:
+            raise apple_error(exc) from exc
+        flow["phone_id"] = body.phone_id
+        return {"ok": True}
+
+    @app.post("/api/icloud/extend")
+    def extend_icloud(current: Admin, flow_id: Annotated[str, Body(embed=True)]) -> dict[str, int]:
+        pending(flow_id, current)["expires"] = time.monotonic() + FLOW_SECONDS
+        return {"remaining": FLOW_SECONDS}
+
+    @app.post("/api/icloud/finish")
+    def icloud_finish(body: ICloudFinish, current: Admin) -> dict[str, str]:
+        flow = pending(body.flow_id, current)
+        flow["tries"] += 1
+        try:
+            flow["client"].verify_code(body.code.strip(), flow.get("phone_id"))
+        except icloud.CodeRejected as exc:
+            if flow["tries"] >= 3:
+                logins.pop(body.flow_id)["client"].close()
+                raise HTTPException(400, "Dreimal falsch. Bitte neu beginnen.") from exc
+            raise HTTPException(400, "Der Code ist falsch") from exc
+        except Exception as exc:
+            logins.pop(body.flow_id)["client"].close()
+            raise apple_error(exc) from exc
+        logins.pop(body.flow_id, None)
+        return store_login(flow)
 
     @app.post("/api/accounts/{account_id}/jobs/{kind}")
     def start_job(account_id: str, kind: str, current: Admin) -> dict[str, bool]:

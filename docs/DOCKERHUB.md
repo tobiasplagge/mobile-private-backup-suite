@@ -2,7 +2,8 @@
 **Vorabversion 0.2.0. Nur mit Testdaten verwenden.** Keine unabhängige Sicherheitsprüfung, keine Gewähr.
 
 Self-hosted, nur lesende, verschlüsselte Sicherung von Google Drive und Import-Ordnern mit HTTPS-Oberfläche.
-**Noch keine Verbindung zu iCloud.** Google Drive ist nur gegen eine Simulation getestet. Geprüft auf amd64;
+**iCloud Fotos direkt ist Beta**, nie mit einem echten Konto getestet: nur mit einem Testkonto verwenden. iCloud Drive wird nicht direkt gesichert.
+Google Drive ist nur gegen eine Simulation getestet. Geprüft auf amd64;
 arm64 und echte NAS-Geräte sind ungetestet. Nicht mit Apple oder Google verbunden. Lizenz: MIT.
 
 ## Start

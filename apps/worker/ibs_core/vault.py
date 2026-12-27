@@ -89,7 +89,7 @@ class Vault:
             return bool(state["recovery_confirmed"])
 
     def create_account(self, name: str, source: str, kind: str = "folder",
-                       credentials: dict[str, str] | None = None) -> str:
+                       credentials: dict[str, Any] | None = None) -> str:
         with self.update() as state:
             if not state["recovery_public"]:
                 raise PermissionError("no recovery key yet")

@@ -27,4 +27,9 @@ python_version = "3.14"
 files = ["apps/worker/ibs_core", "apps/api/ibs_web"]
 mypy_path = ["apps/worker", "apps/api"]
 check_untyped_defs = true
+
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pyicloud_ipd", "pyicloud_ipd.*"]
 ignore_missing_imports = true

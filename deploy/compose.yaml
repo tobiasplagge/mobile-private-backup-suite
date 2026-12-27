@@ -36,7 +36,7 @@ services:
 
   egress:
     <<: *hardening
-    command: ["python", "-m", "ibs_web.egress"]   # CONNECT to the listed Google hosts only
+    command: ["python", "-m", "ibs_web.egress"]   # CONNECT to the listed Google and Apple hosts only
     environment:
       IBS_EGRESS_HOST: 0.0.0.0
     networks: [internal, outbound]
