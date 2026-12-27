@@ -11,6 +11,7 @@ import json
 import logging
 import re
 import tempfile
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -51,6 +52,33 @@ class ApprovalRequired(Exception):
 
 class CodeRejected(Exception):
     pass
+
+
+class NetworkDown(Exception):
+    """Apple cannot be reached: fail the run instead of committing a hollow snapshot."""
+
+
+UNREACHABLE = {"PyiCloudConnectionErrorException", "PyiCloudServiceUnavailableException",
+               "ConnectionError", "ConnectTimeout", "ReadTimeout"}
+
+
+def from_library(exc: BaseException) -> bool:
+    return type(exc).__module__.startswith("pyicloud_ipd")
+
+
+def error_code(exc: BaseException | None) -> str:
+    """Apple's numeric or symbolic error code; never the message, it can contain account data."""
+    pending: list[Any] = [exc]
+    for _ in range(8):
+        if not pending:
+            break
+        item = pending.pop(0)
+        code = str(getattr(item, "code", "") or "")
+        if re.fullmatch(r"-?\d{1,6}|[A-Z][A-Z_]{2,39}", code):
+            return code
+        if isinstance(item, BaseException):
+            pending += [item.__cause__, *item.args]
+    return ""
 
 
 def permitted(method: str, url: str) -> bool:
@@ -186,7 +214,7 @@ def _clean(name: str) -> str:
 
 
 def redact(value: Any) -> Any:
-    """The raw record with all fields, minus download links and key material."""
+    """The record with every field Apple returned for the query, minus links and key material."""
     if isinstance(value, dict):
         return {k: redact(v) for k, v in value.items() if k not in SKIPPED_KEYS}
     if isinstance(value, list):
@@ -239,9 +267,22 @@ def _download(library: Any, repo: Repository, asset: Any, url: str, size: int,
             if entry["size"] != size:
                 raise ICloudError("size differs from the size Apple reported")
             return entry
-        except OSError as exc:  # requests' errors are OSErrors; a full disk must abort
-            if exc.errno == 28 or attempt == ATTEMPTS - 1:
+        except CryptoError:
+            raise
+        except Exception as exc:
+            # requests' errors are OSErrors, the library's are not
+            unreachable = type(exc).__name__ in UNREACHABLE
+            if isinstance(exc, OSError) and exc.errno == 28:  # disk full
                 raise
+            if not (unreachable or isinstance(exc, OSError)):
+                if from_library(exc):
+                    raise ICloudError(f"download failed ({error_code(exc) or type(exc).__name__})") from exc
+                raise
+            if attempt == ATTEMPTS - 1:
+                if unreachable:
+                    raise NetworkDown from exc
+                raise ICloudError(f"download failed ({type(exc).__name__})") from exc
+            time.sleep(2.0**attempt)
     raise AssertionError("unreachable")
 
 
@@ -282,19 +323,18 @@ def run_icloud_backup(repo: Repository, library: Any, account_name: str) -> dict
                 continue
             seen.add(asset_id)
             listed += 1
-            taken = asset.asset_date
-            month = f"{taken.year:04d}/{taken.month:02d}"
-            fallback = hashlib.sha256(asset_id.encode()).hexdigest()[:16]
-            original = _clean(asset.calculate_filename() or fallback)
-            stamp = int(taken.timestamp() * 10**9) if taken.year >= 1970 else 0
+            original = hashlib.sha256(asset_id.encode()).hexdigest()[:16]  # until the name is read
 
-            def record(kind: str, path_folder: str, name: str, content: Entry, remote: dict[str, Any],
-                       asset_id: str = asset_id, stamp: int = stamp) -> None:
-                path = place((asset_id, kind), path_folder, name)
-                entries.append(content | {"path": path, "mtime_ns": stamp,
+            def record(kind: str, folder: str, name: str, content: Entry, remote: dict[str, Any],
+                       stamp: int, asset_id: str = asset_id) -> None:
+                entries.append(content | {"path": place((asset_id, kind), folder, name), "mtime_ns": stamp,
                                           "remote": remote | {"id": asset_id, "kind": kind}})
 
             try:
+                original = _clean(asset.calculate_filename() or original)
+                taken = asset.asset_date
+                month = f"{taken.year:04d}/{taken.month:02d}"
+                stamp = int(taken.timestamp() * 10**9) if taken.year >= 1970 else 0
                 for kind, file_type, size, url, checksum in files_of(asset):
                     old = previous.get((asset_id, kind))
                     name = file_name(original, kind, file_type)
@@ -303,22 +343,22 @@ def run_icloud_backup(repo: Repository, library: Any, account_name: str) -> dict
                         content = repo.reference(old["sha256"], size, known)
                     if content is None:
                         content = _download(library, repo, asset, url, size, known)
-                    record(kind, f"{prefix}Fotos/{month}", name, content, {"checksum": checksum})
+                    record(kind, f"{prefix}Fotos/{month}", name, content, {"checksum": checksum}, stamp)
                     repo.progress(content["size"])
                 raw = {"asset": redact(asset._asset_record), "master": redact(asset._master_record),
                        "removed": sorted(SKIPPED_KEYS)}
                 data = json.dumps(raw, sort_keys=True, ensure_ascii=False).encode()
                 record("metadata", f"{prefix}Metadaten/{month}", original + ".json",
-                       repo.add_stream([data], known), {})
+                       repo.add_stream([data], known), {}, stamp)
             except CryptoError:
                 errors.append({"path": original, "error": "stored copy is damaged"})
             except ICloudError as exc:
                 errors.append({"path": original, "error": str(exc)})
             except OSError as exc:
-                if exc.errno == 28 or type(exc).__name__ == "ConnectionError":
-                    raise  # full disk or no network: fail the run instead of a hollow snapshot
+                if exc.errno == 28:  # disk full: abort, never report success
+                    raise
                 errors.append({"path": original, "error": type(exc).__name__})
-            except (KeyError, ValueError, TypeError) as exc:  # unexpected record from Apple
+            except (KeyError, ValueError, TypeError, OverflowError) as exc:  # unexpected record from Apple
                 errors.append({"path": original, "error": type(exc).__name__})
         if listed < expected:
             errors.append({"path": prefix, "error": f"incomplete listing: {listed} of {expected}"})

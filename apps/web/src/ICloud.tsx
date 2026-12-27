@@ -5,10 +5,11 @@ import { Timeout } from "./Panels";
 
 type Flow = { id?: string; flow_id?: string; remaining: number; phones: { id: number; number: string }[] };
 
-export function ICloudConnect({ accountId, done }: { accountId?: string; done: () => void }) {
+export function ICloudConnect({ accountId, keep, done }:
+  { accountId?: string; keep?: { adp?: boolean; remember?: boolean }; done: () => void }) {
   const [flow, setFlow] = useState<Flow | null>(null);
   const [expired, setExpired] = useState(false);
-  const [adp, setAdp] = useState(false);
+  const [adp, setAdp] = useState(keep?.adp ?? false);
   const [busy, setBusy] = useState(false);
   const [sms, setSms] = useState(false);
   const [error, run] = useError();
@@ -77,7 +78,7 @@ export function ICloudConnect({ accountId, done }: { accountId?: string; done: (
         bisherige abgelaufen ist. Bestätige sie innerhalb von zwei Minuten. Verpasst du das, fällt die Sicherung
         aus, bis zum nächsten Termin oder bis du „Jetzt sichern“ wählst und bestätigst. Vollautomatisch läuft die
         Sicherung damit voraussichtlich nicht.</p>}
-      <label className="check"><input type="checkbox" name="remember" />
+      <label className="check"><input type="checkbox" name="remember" defaultChecked={keep?.remember} />
         Passwort verschlüsselt speichern, damit abgelaufene Sitzungen selbst erneuert werden</label>
       <p className="note">Ohne Speichern wird nur die Sitzung aufbewahrt. Läuft sie ab, meldest du dich hier neu an.
         Ein neuer Bestätigungscode kann in beiden Fällen nötig werden.</p>

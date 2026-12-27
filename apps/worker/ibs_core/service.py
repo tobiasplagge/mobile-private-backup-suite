@@ -293,7 +293,13 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
     def accounts(current: Session) -> list[dict[str, Any]]:
         state = vault.read()
         visible = state["users"].get(current["user"], {}).get("accounts", [])
-        return [{f: account.get(f) for f in PUBLIC_FIELDS}
+        def options(key: str) -> dict[str, bool]:  # booleans only, so a new login can keep them
+            stored = state.get("credentials", {}).get(key, {})
+            if state["accounts"][key].get("type") != "icloud":
+                return {}
+            return {"adp": bool(stored.get("adp")), "remember": "password" in stored}
+
+        return [{f: account.get(f) for f in PUBLIC_FIELDS} | options(key)
                 | {"type": account.get("type", "folder"), "id": key} | scheduler.activity(key)
                 for key, account in state["accounts"].items()
                 if current["role"] == "admin" or key in visible]
@@ -397,7 +403,8 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
             return HTTPException(503, "Die iCloud-Bibliothek fehlt in dieser Installation")
         if isinstance(exc, icloud.ICloudError):
             return HTTPException(400, str(exc))
-        return HTTPException(400, f"Anmeldung bei Apple fehlgeschlagen ({type(exc).__name__})")
+        detail = " ".join(filter(None, (type(exc).__name__, icloud.error_code(exc))))
+        return HTTPException(400, f"Anmeldung bei Apple fehlgeschlagen ({detail})")
 
     def store_login(flow: dict[str, Any]) -> dict[str, str]:
         client = flow["client"]
@@ -439,8 +446,10 @@ def create_app(archive: Path, state_dir: Path, secrets_dir: Path, import_root: P
             client = connect(apple_id, body.password, stored)
         except ReauthRequired as exc:
             throttle.fail(key)
+            code = icloud.error_code(exc.__cause__)
             raise HTTPException(400, "Apple hat die Anmeldung abgelehnt. Passwort prüfen und nicht "
-                                     "oft hintereinander wiederholen.") from exc
+                                     "oft hintereinander wiederholen."
+                                     + (f" (Code {code})" if code else "")) from exc
         except Exception as exc:
             throttle.fail(key)
             raise apple_error(exc) from exc

@@ -2,6 +2,7 @@ import base64
 import io
 import json
 import os
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -13,6 +14,7 @@ from fastapi.testclient import TestClient
 from ibs_core import icloud
 from ibs_core.gdrive import ReauthRequired
 from ibs_core.service import create_app
+from ibs_core.store import Repository
 from ibs_web import egress
 
 SECRET = "apple-canary-password-4711"
@@ -211,7 +213,7 @@ def test_only_read_requests_are_permitted() -> None:
     assert not egress.allowed("CONNECT idmsa.apple.com.evil.example:443 HTTP/1.1")
 
 
-def test_real_library_login_stays_on_the_allowlist(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_real_library_login_and_download_errors(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     pytest.importorskip("pyicloud_ipd")
     seen: list[str] = []
     boot = {"direct": {"twoSV": {"phoneNumberVerification": {
@@ -227,6 +229,13 @@ def test_real_library_login_stays_on_the_allowlist(monkeypatch: pytest.MonkeyPat
         response.status_code, response.request, response.url = 200, request, url
         body: Any = {}
         kind = "application/json"
+        if "icloud-content.com" in url:
+            kind = "application/octet-stream"
+            if url.endswith("/gone"):
+                response.status_code, kind, response.reason = 404, "text/html", "Not Found"
+            response.headers["Content-Type"] = kind
+            response.raw = io.BytesIO(b"data")
+            return response
         if url.endswith("/signin/init"):
             body = {"salt": base64.b64encode(os.urandom(16)).decode(), "c": "c", "iteration": 1000,
                     "b": base64.b64encode(os.urandom(255)).decode(), "protocol": "s2k"}
@@ -246,15 +255,28 @@ def test_real_library_login_stays_on_the_allowlist(monkeypatch: pytest.MonkeyPat
 
     monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", send)
     client = icloud.Client("test@example.com", SECRET, None, "http://proxy:3128")
-    try:
-        assert client.needs_code()
-        assert client.phones() == [{"id": 1, "number": "**11"}]
-        client.push_code()
-        client.send_sms(1)
-        assert client.session_files()
-    finally:
-        client.close()
+    assert client.needs_code()
+    assert client.phones() == [{"id": 1, "number": "**11"}]
+    client.push_code()
+    client.send_sms(1)
+    assert client.session_files()
     assert "PUT https://idmsa.apple.com/appleauth/auth/verify/phone" in seen
     with pytest.raises(icloud.ICloudError):
         client.service.session.post("https://setup.icloud.com/setup/ws/1/somethingElse")
     assert not any("somethingElse" in s for s in seen)
+
+    from pyicloud_ipd.services.photos import download_asset
+
+    class Real(Asset):
+        def download(self, session: Any, url: str) -> requests.Response:
+            return download_asset(session, url)
+
+    library = Library()
+    library.session = client.service.session
+    client.service.session.service.session_data = {}
+    Path(client.service.session.service.session_path).parent.mkdir(parents=True, exist_ok=True)
+    library.all = Album([Real("1", "gone.jpg", {Key("original"): Version(b"data", "public.jpeg", "gone")}),
+                         Real("2", "ok.jpg", {Key("original"): Version(b"data", "public.jpeg", "ok")})])
+    result = icloud.run_icloud_backup(Repository(tmp_path, str(uuid.uuid4()), os.urandom(32)), library, "x")
+    assert result["status"] == "PARTIAL" and result["errors"] == 1 and result["files"] == 2
+    client.close()

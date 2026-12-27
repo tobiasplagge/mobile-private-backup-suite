@@ -14,7 +14,8 @@ Versionen und Hashes: requirements.lock, apps/web/package-lock.json. Lizenzangab
 | pi-heif | BSD-3-Clause; die Binärpakete bündeln **libheif und libde265 (LGPL-3.0)**, kein x265 |
 | react, react-dom, scheduler | MIT |
 | requests | Apache-2.0 |
-| urllib3, srp, keyring, pytz, tzlocal, charset-normalizer | MIT |
+| urllib3, keyring, pytz, tzlocal, charset-normalizer | MIT |
+| srp | MIT (Paketklassifikator nennt BSD) |
 | fido2 | BSD-2-Clause, Teile Apache-2.0 und MPL-2.0 |
 | jaraco-classes, jaraco-context, jaraco-functools, jeepney, more-itertools, six | MIT |
 | secretstorage | BSD-3-Clause |

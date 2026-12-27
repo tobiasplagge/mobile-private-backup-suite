@@ -121,7 +121,8 @@ class Scheduler:
             outcome, result = {"error": "ADP_APPROVAL_REQUIRED"}, "FAILED"
         except Exception as exc:  # a failing job must never stop the scheduler
             log.error("%s job failed: %s", kind, type(exc).__name__)  # no file names in logs
-            outcome, result = {"error": type(exc).__name__}, "FAILED"
+            code = icloud.error_code(exc)
+            outcome, result = {"error": type(exc).__name__ + (f" ({code})" if code else "")}, "FAILED"
         finished = datetime.now(timezone.utc).isoformat()
         with self.vault.update() as state:
             account = state["accounts"][account_id]

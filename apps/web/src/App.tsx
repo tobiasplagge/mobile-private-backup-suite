@@ -239,7 +239,7 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
         <>
           <p className="error">{a.type === "icloud" ? "Apple" : "Google"}-Anmeldung abgelaufen. Es wird nicht gesichert.</p>
           {admin && <details><summary>Neu anmelden</summary>{a.type === "icloud"
-            ? <ICloudConnect accountId={a.id} done={refresh} /> : <GoogleConnect accountId={a.id} done={refresh} />}</details>}
+            ? <ICloudConnect accountId={a.id} keep={a} done={refresh} /> : <GoogleConnect accountId={a.id} done={refresh} />}</details>}
         </>
       )}
       {busy && <div className="job">

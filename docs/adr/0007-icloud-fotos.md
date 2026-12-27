@@ -9,7 +9,7 @@ Der Maintainer will iCloud direkt sichern und im Container testen. Apple bietet 
 - Nur lesend: jede HTTP-Anfrage der Bibliothek läuft durch eine Allowlist in `ibs_core/icloud.py` (Anmeldung, Freigabe, drei Fotoabfragen, Download). Der Egress-Filter erlaubt nur die zugehörigen Apple-Hosts.
 - Gespeichert wird die Sitzung (Cookies, Trust-Token) im verschlüsselten Zustand. Während eines Laufs liegt sie in `/tmp` (tmpfs). Das Passwort wird nur auf ausdrücklichen Wunsch gespeichert. Ein abgelehntes Passwort wird nicht automatisch wiederholt.
 - Erweiterter Datenschutz: Abfrage bei der Einrichtung. Vor jedem Lauf wird die Freigabe geprüft und bei Bedarf angefordert (bis zu zwei Minuten). Ohne Bestätigung schlägt der Lauf fehl und wird erst zum nächsten Termin wiederholt.
-- Gesichert: Originale, Live-Photo-Video, RAW-Alternative, bearbeitete Fassung, ausgeblendete Elemente, Rohdatensatz je Element ohne Download-Links und Schlüsselmaterial. Vorschaugrößen nicht.
+- Gesichert: Originale, Live-Photo-Video, RAW-Alternative, bearbeitete Fassung, ausgeblendete Elemente, je Element der Datensatz mit allen Feldern, die Apple auf die Abfrage der Bibliothek liefert (nicht zwingend alle vorhandenen), ohne Download-Links und Schlüsselmaterial. Vorschaugrößen nicht.
 
 ## Bedrohungen
 Gestohlener NAS samt Master-Key: Zugriff auf die Apple-Sitzung, die weit mehr als Fotos erlaubt (kein Nur-Lese-Scope bei Apple). Gegenmittel: Master-Key getrennt aufbewahren, Sitzung unter appleid.apple.com widerrufen. Kompromittierte Bibliothek: fester Commit mit Prüfsumme, Allowlist und Egress-Filter begrenzen Ziele, ersetzen aber keinen Review. Kontosperre durch Fehlversuche: Drosselung, keine automatische Wiederholung.
