@@ -1,0 +1,29 @@
+# Points `latest` at an already published version (same digest, nothing is rebuilt). Manual only.
+name: Set latest
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Published version, e.g. 0.3.0-beta.1
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - env:
+          IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/mobile-private-backup-suite
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "invalid version"; exit 1; }
+          docker buildx imagetools create -t "$IMAGE:latest" "$IMAGE:$VERSION"
