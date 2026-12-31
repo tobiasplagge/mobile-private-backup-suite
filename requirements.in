@@ -6,3 +6,12 @@ httpx==0.29.0
 pillow==13.0.0
 pi-heif==1.4.0
 tzdata
+# for pyicloud_ipd (icloudpd v1.36.2, ADR-0007); the library itself is added in deploy/Containerfile
+requests==2.34.2
+urllib3==2.8.0
+typing_extensions==4.16.0
+srp==1.0.22
+fido2==2.2.1
+keyring==25.7.0
+tzlocal==5.4.5
+pytz==2026.5

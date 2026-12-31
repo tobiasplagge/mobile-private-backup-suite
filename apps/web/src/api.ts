@@ -8,6 +8,7 @@ export type Run = {
 export type Account = {
   id: string; name: string; type: string; auth: string | null; source: string; running: string | null; queued: string[];
   progress: { files:number; bytes:number };
+  adp?: boolean; remember?: boolean;
   last_success: string | null; last_run: Run | null; last_verify: Run | null;
 };
 export type Snapshot = {

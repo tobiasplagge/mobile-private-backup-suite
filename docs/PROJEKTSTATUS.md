@@ -19,6 +19,9 @@ Privates Repository `tobiasplagge/mobile-private-backup-suite`, CI grün (Lauf 5
 ## Oberfläche (26.12.2026)
 Neue Oberfläche unter dem Anzeigenamen „Mobile Backup“ (ADR-0006), umgesetzt mit ChatGPT, nachgeprüft mit Claude: 48 Tests, Ruff, mypy, Web-Build und der UI-Test (lokal, Windows, Python 3.14, nur als Administrator; nicht Teil der CI). WCAG 2.2 AA ist nicht nachgewiesen. Offen: absolute Höchstdauer für Sitzungen. Docker-Image 0.2.0 (Tag v0.2.0) enthält die neue Oberfläche.
 
+## iCloud Fotos (27.12.2026)
+Direkte, nur lesende Sicherung als Beta eingebaut (ADR-0007). Getestet nur gegen Nachstellungen; der Test mit dem Apple-Testkonto im Container steht aus. iCloud Drive fehlt.
+
 ## Offene Entscheidungen
 - Suite-Lizenz MIT vorgeschlagen; bestätigen und Third-Party-Notices pflegen.
 - Zielhardware/NAS, Speicher und Offsite-Ziel, Verschlüsselung/Key-Recovery.

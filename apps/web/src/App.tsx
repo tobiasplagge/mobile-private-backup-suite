@@ -1,8 +1,9 @@
 import mark from "../mark.svg";
-import { bytes, events, Notifications, Skeleton, Storage, Timeout } from "./Panels";
+import { bytes, errorText, events, Notifications, Skeleton, Storage, Timeout } from "./Panels";
 import { Icon } from "./Icon";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Account, call, Session } from "./api";
+import { ICloudConnect } from "./ICloud";
 import { Archive } from "./Archive";
 import { GoogleConnect } from "./Google";
 
@@ -192,8 +193,10 @@ function Main({ session, logout }: { session: Session; logout: () => void }) {
           </>}
           {view === "sources" && admin && <>
             <h1 tabIndex={-1}>Quelle hinzufügen</h1>
-            <p className="note">Für Apple-Daten kannst du einen entpackten Export importieren. Die direkte iCloud-Verbindung ist noch nicht verfügbar.</p>
-            <div className="grid"><AddAccount done={done}/>
+            <p className="note">iCloud Fotos direkt (Beta) oder ein entpackter Apple-Datenexport. iCloud Drive wird noch nicht direkt gesichert.</p>
+            <div className="grid">
+              <section className="card"><h2><Icon name="cloud"/>iCloud Fotos verbinden</h2><ICloudConnect done={done}/></section>
+              <AddAccount done={done}/>
               <section className="card"><h2><Icon name="cloud"/>Google Drive verbinden</h2><GoogleConnect done={done}/></section>
             </div>
           </>}
@@ -217,7 +220,7 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
   const start = (kind: string) => run(async () => { await call(`/api/accounts/${a.id}/jobs/${kind}`, {}); refresh(); });
   return (
     <section className="card">
-      <div className="source"><span className="symbol"><Icon name={a.type === "gdrive" || a.source === "Google Drive" ? "cloud" : "folder"}/></span>
+      <div className="source"><span className="symbol"><Icon name={a.type === "gdrive" || a.type === "icloud" ? "cloud" : "folder"}/></span>
         <div><h3>{a.name}</h3>Quelle: {a.source}</div>
         {a.last_run && <Badge value={a.last_run.result}/>}
       </div>
@@ -228,14 +231,15 @@ function Card({ account: a, admin, open, refresh }: { account: Account; admin: b
         <dt>Letzte Prüfung</dt><dd>{when(a.last_verify?.finished)} {a.last_verify && <Badge value={a.last_verify.result}/>}</dd>
       </dl>
       {typeof a.last_run?.errors === "number" && a.last_run.errors > 0 && <p className="error">{a.last_run.errors} Fehler</p>}
-      {a.last_run?.error && <p className="error">{a.last_run.error}</p>}
+      {a.last_run?.error && <p className="error">{errorText(a.last_run.error)}</p>}
       {Array.isArray(a.last_verify?.errors) && a.last_verify.errors.length > 0 && (
         <ul className="error">{a.last_verify.errors.slice(0, 20).map((e, i) => <li key={i}>{e.path || "Manifest"}: {e.error}</li>)}</ul>
       )}
       {a.auth === "REAUTH_REQUIRED" && (
         <>
-          <p className="error">Google-Anmeldung abgelaufen. Es wird nicht gesichert.</p>
-          {admin && <details><summary>Neu anmelden</summary><GoogleConnect accountId={a.id} done={refresh} /></details>}
+          <p className="error">{a.type === "icloud" ? "Apple" : "Google"}-Anmeldung abgelaufen. Es wird nicht gesichert.</p>
+          {admin && <details><summary>Neu anmelden</summary>{a.type === "icloud"
+            ? <ICloudConnect accountId={a.id} keep={a} done={refresh} /> : <GoogleConnect accountId={a.id} done={refresh} />}</details>}
         </>
       )}
       {busy && <div className="job">
